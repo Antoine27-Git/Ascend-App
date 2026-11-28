@@ -26,6 +26,7 @@ identifiant, jamais réattribué.
 | D-113 | Bibliothèque : 5e onglet, fiches d'études | en vigueur (v84) |
 | D-114 | Ajouter une séance (course proposée, autres sports) | en vigueur (v85) |
 | D-115 | Retrait des règles v1 du moteur | fait (v88) |
+| D-116 | Synchro : profil par réglage, heure de modification, horodatage et historique serveur | en vigueur (v89) ; script SQL à appliquer |
 
 Les numéros provisoires des rapports d'audit (`docs/audit/`, 11/11/2026 : « D-97 à D-121 », « H-59 à H-66 ») ne correspondent pas aux décisions de ce registre : seul ce fichier fait foi.
 
@@ -3741,4 +3742,28 @@ Décision d'Antoine (16/11) : retirer les anciennes règles, dans une version à
 `sim8.py` restent comme archive.
 **Preuve que rien ne change pour l'utilisateur** : chaque appel au moteur pendant les tests (9 792 plans, dont les 120 scénarios tirés au
 hasard et le profil d'Antoine) a été enregistré avant et après le retrait : **0 différence**.
+
+### D-116 — Sécuriser les données à deux appareils (v89, 28/11/2026) — P-25 et P-26 de l'audit du 11/11
+**Problèmes.** (1) Le profil était un seul bloc : le dernier appareil à synchroniser écrasait tout (scénario 3). (2) L'heure d'une
+modification en attente était remise à « maintenant » à chaque passage : c'était « le dernier à synchroniser gagne », pas « la dernière
+modification gagne ». (3) Un téléphone dont l'horloge retarde n'était jamais lu par l'autre (scénario 2b). (4) Le serveur ne gardait
+aucune version antérieure.
+**Règles.**
+1. **Profil par réglage** : une ligne par réglage (`pf|nom`), une ligne par date pour les séances manquées (`pman|date`) et par clé pour les
+   décalages (`pdec|clé`). Deux réglages différents changés sur deux appareils survivent tous les deux.
+2. **Deux heures par ligne** : `updated_at` = arrivée sur le serveur (écrite par le serveur, sinon heure d'envoi) = curseur de lecture ;
+   `modified_at` = heure de la modification sur l'appareil = départage. Pour une même ligne changée des deux côtés, **la modification la
+   plus récente gagne**. L'heure de modification ne bouge plus tant que le contenu en attente ne change pas.
+3. **Comparaison sans l'ordre des clés** (normProfile réordonne les objets : ce n'est pas une modification).
+4. **Passage depuis l'ancien bloc `profile|me`**, une fois par appareil : les réglages déjà synchronisés partent avec l'heure de la dernière
+   synchro (ils n'écrasent pas une modification plus récente faite ailleurs), ceux en attente avec l'heure de leur modification. Un compte
+   qui n'a encore que l'ancien bloc est relu depuis ce bloc. L'ancien bloc reste sur le serveur, ignoré dès qu'il existe des lignes par réglage.
+5. **Serveur** (`supabase/d116-horodatage-historique.sql`, appliqué à la main) : colonne `modified_at`, déclencheur qui écrit l'heure du
+   serveur dans `updated_at`, table `trail_items_history` (30 dernières versions par élément, lisible seulement par son propriétaire).
+   **Tant que le script n'est pas appliqué**, l'appli détecte l'absence de la colonne et continue sans elle (règles 1 et 3 actives ; le
+   départage se fait alors sur l'heure d'envoi, et le scénario 2b reste rouge).
+**Limites.** Un ancien appareil pas encore mis à jour écrit encore le bloc `profile|me`, ignoré par les appareils à jour : ouvrir l'appli
+sur chaque appareil suffit (mise à jour automatique). L'historique serveur n'a pas encore d'écran : une restauration se fait à la main.
+**Tests.** `tests/audit/sync_scenarios.py` (7 scénarios, servi en http local) entre dans `tools/test.py --ui` : 7/7 avec serveur horodateur,
+6/7 sans la colonne (seul 2b) ; `tests/ui/test_v76.py` mis à jour (lignes par réglage).
 

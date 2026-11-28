@@ -3314,7 +3314,7 @@ function save(){clearTimeout(saveT);saveT=setTimeout(async()=>{
 const SUP_URL='https://amvvpiwemrpbvezvetih.supabase.co';
 const SUP_KEY='sb_publishable_5qLDw7ejnLhBo5IT5nC5Nw_TWo-7CBn';
 const SYNC_KEY='trail-sync-v1', AUTH_KEY='trail-auth-v1';
-let sync={shadow:{},ts:{},del:{},lastPull:null};
+let sync={shadow:{},ts:{},del:{},th:{},lastPull:null};
 let auth=null, syncState='off', syncMsg='', syncBusy=false, syncTimer=null, syncAt=null;
 let authForm={email:'',password:'',name:''};
 
@@ -3323,9 +3323,19 @@ function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 function saveSync(){lsSet(SYNC_KEY,sync);}
 
 /* --- détection des changements locaux (diff contre l'ombre du dernier état synchronisé) --- */
+/* D-116 (P-25) : le profil n'est plus un seul bloc. Une ligne par réglage (pf|nom), et une ligne par date pour les séances
+   manquées (pman|date) et les décalages (pdec|clé) : deux appareils qui changent deux réglages différents gardent les deux. */
+const PF_DICT={manques:'pman',decal:'pdec'},PROF_KINDS=new Set(['pf','pman','pdec']);
+const estProf=k=>PROF_KINDS.has(k.slice(0,k.indexOf('|')));
+/* D-116 : comparaison indépendante de l'ordre des clés (normProfile réordonne les objets : ce n'est pas une modification) */
+function canon(v){return JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,c)=>{o[c]=x[c];return o;},{}):x);}
+function memeJson(sj,v,j){if(sj===undefined)return false;if(sj===j)return true;try{return canon(JSON.parse(sj))===j;}catch(e){return false;}}
+function hashS(t){let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return (h>>>0).toString(36)+':'+t.length;}
 function snapshot(){
-  const m={};
-  m['profile|me']=S.profile;
+  const m={},P=S.profile||{};
+  Object.keys(P).forEach(f=>{const v=P[f];if(v===undefined)return;
+    if(PF_DICT[f]&&v&&typeof v==='object'&&!Array.isArray(v))Object.keys(v).forEach(x=>{if(v[x]!==undefined)m[PF_DICT[f]+'|'+x]=v[x];});
+    else m['pf|'+f]=v;});
   (S.sessions||[]).forEach(s=>{if(s.id)m['session|'+s.id]=s;});
   Object.keys(S.daily||{}).forEach(d=>{m['daily|'+d]=S.daily[d];});
   (S.plan||[]).forEach(x=>{if(x.id)m['plan|'+x.id]=x;});
@@ -3335,11 +3345,27 @@ function splitKey(k){const i=k.indexOf('|');return {kind:k.slice(0,i),key:k.slic
 /* P-23 (16/11/2026) : un profil jamais démarré (pas d'onboarding, pas d'objectif) n'est jamais marqué « modifié » :
    sinon, navigateur vidé puis connexion, ce profil vide écrasait celui du compte. */
 function profilVierge(p){return !p||(!p.onboarded&&!p.goalDate);}
+/* D-116 : passage de l'ancien profil en un bloc (profile|me) aux lignes par réglage, une seule fois par appareil.
+   Ce qui était déjà synchronisé part avec l'heure de la dernière synchro (il ne doit pas écraser une modification plus récente
+   faite ailleurs) ; ce qui était en attente garde l'heure de sa modification. */
+function migreProfil(){const sh=sync.shadow;if(!sh['profile|me'])return;
+  if(!Object.keys(sh).some(estProf)&&!profilVierge(S.profile)){let old={};try{old=JSON.parse(sh['profile|me'])||{};}catch(e){}
+    const snapOld=(()=>{const keep=S.profile;S.profile=old;const m=snapshot();S.profile=keep;return m;})(),now=snapshot(),pend=sync.ts['profile|me'];
+    Object.keys(now).filter(estProf).forEach(k=>{const j=canon(now[k]),pareil=snapOld[k]!==undefined&&canon(snapOld[k])===j;
+      sync.ts[k]=pareil?(sync.lastSync||1):(pend||Date.now());sync.th[k]=hashS(j);});}
+  delete sh['profile|me'];delete sync.ts['profile|me'];delete sync.th['profile|me'];}
+/* D-116 : l'heure retenue est celle de la modification. Elle n'est plus remise à « maintenant » à chaque passage (avant :
+   le dernier appareil à synchroniser gagnait). Elle ne change que si le contenu en attente change encore. */
 function markChanges(){
-  const now=snapshot(),sh=sync.shadow,t=Date.now();let n=0;
-  if(profilVierge(S.profile))delete now['profile|me'];
-  Object.keys(now).forEach(k=>{const j=JSON.stringify(now[k]);if(sh[k]!==j){sync.ts[k]=t;n++;}if(sync.del[k])delete sync.del[k];});
-  Object.keys(sh).forEach(k=>{if(!(k in now)&&k!=='profile|me'){if(!sync.del[k]){sync.del[k]=t;n++;}delete sync.ts[k];}});
+  sync.th=sync.th||{};migreProfil();
+  const now=snapshot(),sh=sync.shadow,t=Date.now(),vierge=profilVierge(S.profile);let n=0;
+  if(vierge)Object.keys(now).filter(estProf).forEach(k=>delete now[k]);
+  Object.keys(now).forEach(k=>{const j=canon(now[k]);
+    if(sh[k]!==j&&memeJson(sh[k],now[k],j))sh[k]=j;   /* ancien format (ordre des clés) : même contenu, on réécrit l'ombre */
+    if(sh[k]!==j){const h=hashS(j);if(!sync.ts[k]||sync.th[k]!==h){sync.ts[k]=t;sync.th[k]=h;n++;}}
+    else if(sync.ts[k]){delete sync.ts[k];delete sync.th[k];n++;}
+    if(sync.del[k])delete sync.del[k];});
+  Object.keys(sh).forEach(k=>{if(k in now||(vierge&&estProf(k)))return;if(!sync.del[k]){sync.del[k]=t;n++;}delete sync.ts[k];delete sync.th[k];});
   if(n)saveSync();
   return n;
 }
@@ -3373,67 +3399,82 @@ async function authOK(){
 function applyRemote(row){
   const kind=row.kind,key=row.key,k=kind+'|'+key;
   if(row.deleted){
-    if(kind==='session')S.sessions=S.sessions.filter(x=>x.id!==key);
+    if(kind==='pf')delete S.profile[key];
+    else if(kind==='pman'||kind==='pdec'){const d=S.profile[kind==='pman'?'manques':'decal'];if(d)delete d[key];}
+    else if(kind==='session')S.sessions=S.sessions.filter(x=>x.id!==key);
     else if(kind==='plan')S.plan=S.plan.filter(x=>x.id!==key);
     else if(kind==='daily')delete S.daily[key];
     delete sync.shadow[k];
   }else{
     const v=row.payload;
-    if(kind==='profile')S.profile=normProfile(v);
+    if(kind==='profile'){if(row.legacyOk)S.profile=normProfile(v);else return false;}   /* ancien profil en un bloc : seulement si le compte n'a pas encore de lignes par réglage */
+    else if(kind==='pf')S.profile[key]=v;
+    else if(kind==='pman'||kind==='pdec'){const f=kind==='pman'?'manques':'decal';if(!S.profile[f]||typeof S.profile[f]!=='object')S.profile[f]={};S.profile[f][key]=v;}
     else if(kind==='daily')S.daily[key]=v;
     else if(kind==='session'){const i=S.sessions.findIndex(x=>x.id===key);if(i<0)S.sessions.push(v);else S.sessions[i]=v;S.sessions.sort(byDate);}
     else if(kind==='plan'&&oldPlan(v)){}
     else if(kind==='plan'){const i=S.plan.findIndex(x=>x.id===key);if(i<0)S.plan.push(v);else S.plan[i]=v;S.plan.sort(byDate);}
     else return false;
-    sync.shadow[k]=JSON.stringify(v);
+    sync.shadow[k]=canon(v);
   }
-  delete sync.ts[k];delete sync.del[k];
+  delete sync.ts[k];delete sync.del[k];if(sync.th)delete sync.th[k];
   return true;
 }
 
 /* P-23 : premier pull de cet appareil (état de synchro vide ou illisible) : lecture complète, et le serveur gagne
    pour toute clé qu'il contient. Ce qui n'existe qu'en local est gardé et sera poussé. */
+/* D-116 (P-26) : deux heures par ligne. updated_at = heure d'arrivée sur le serveur (écrite par le serveur quand le
+   déclencheur est en place, sinon heure de la synchro) : sert de curseur de lecture. modified_at = heure de la
+   modification sur l'appareil : sert à départager deux modifications de la même ligne (la plus récente gagne). */
+const selCols=()=>'kind,key,payload,deleted,updated_at'+(sync.noMod?'':',modified_at');
+const sansColonne=e=>e&&e.status>=400&&e.status<500&&/modified_at/.test(e.message||'');
 async function pull(full){
   const first=!sync.lastPull;if(first)full=true;
-  let since=full?null:sync.lastPull, got=0, maxTs=since?Date.parse(since):0, changed=0;
+  let since=full?null:sync.lastPull, maxTs=since?Date.parse(since):0, changed=0;const all=[];
   for(let page=0;page<20;page++){
-    let u='/rest/v1/trail_items?select=kind,key,payload,deleted,updated_at&order=updated_at.asc&limit=500';
+    let u='/rest/v1/trail_items?select='+selCols()+'&order=updated_at.asc&limit=500';
     if(since)u+='&updated_at=gt.'+encodeURIComponent(since);
-    const rows=await sbFetch(u);
+    let rows;try{rows=await sbFetch(u);}catch(e){if(sansColonne(e)&&!sync.noMod){sync.noMod=true;page--;continue;}throw e;}
     if(!rows||!rows.length)break;
-    rows.forEach(r=>{
-      const k=r.kind+'|'+r.key, rt=Date.parse(r.updated_at);
-      if(rt>maxTs)maxTs=rt;
-      const localTs=sync.ts[k]||sync.del[k];
-      if(!first&&localTs&&localTs>=rt)return;   // édition locale plus récente : elle gagne, on la poussera (sauf au premier pull : P-23)
-      if(applyRemote(r))changed++;
-    });
-    got=rows.length;
+    rows.forEach(r=>all.push(r));
     since=rows[rows.length-1].updated_at;
-    if(got<500)break;
+    if(rows.length<500)break;
   }
+  if(all.some(r=>PROF_KINDS.has(r.kind)))sync.pfSeen=true;
+  let prof=false;
+  all.forEach(r=>{
+    const k=r.kind+'|'+r.key, rt=Date.parse(r.updated_at), rm=Date.parse(r.modified_at||r.updated_at);
+    if(rt>maxTs)maxTs=rt;
+    if(r.kind==='profile'){r.legacyOk=!sync.pfSeen&&!Object.keys(sync.shadow).some(estProf);if(!r.legacyOk)return;}
+    const localTs=sync.ts[k]||sync.del[k];
+    if(!first&&localTs&&localTs>=rm)return;   // modification locale plus récente : elle gagne, on la poussera (sauf au premier pull : P-23)
+    if(applyRemote(r)){changed++;if(r.kind==='profile'||PROF_KINDS.has(r.kind))prof=true;}
+  });
+  if(prof)S.profile=normProfile(S.profile);
   sync.lastPull=new Date(maxTs||0).toISOString();   /* P-23 : même un serveur vide clôt le premier pull */
   return changed;
 }
 
 async function push(){
-  const rows=[],snap=snapshot();
+  const rows=[],snap=snapshot(),t0=Date.now(),envoiN=()=>new Date(t0+rows.length).toISOString();   /* heures toutes différentes : le curseur de lecture ne saute aucune ligne */   /* updated_at = heure d'envoi (le serveur la remplace par la sienne si le déclencheur D-116 est en place) */
   Object.keys(sync.ts).forEach(k=>{
     const sp=splitKey(k),now=snap[k];
     if(now===undefined)return;
-    rows.push({user_id:auth.user_id,kind:sp.kind,key:sp.key,payload:now,deleted:false,updated_at:new Date(sync.ts[k]).toISOString()});
+    rows.push({user_id:auth.user_id,kind:sp.kind,key:sp.key,payload:now,deleted:false,updated_at:envoiN(),modified_at:new Date(sync.ts[k]).toISOString()});
   });
   Object.keys(sync.del).forEach(k=>{
     const sp=splitKey(k);
-    rows.push({user_id:auth.user_id,kind:sp.kind,key:sp.key,payload:null,deleted:true,updated_at:new Date(sync.del[k]).toISOString()});
+    rows.push({user_id:auth.user_id,kind:sp.kind,key:sp.key,payload:null,deleted:true,updated_at:envoiN(),modified_at:new Date(sync.del[k]).toISOString()});
   });
   if(!rows.length)return 0;
   for(let i=0;i<rows.length;i+=200){
-    const batch=rows.slice(i,i+200);
-    await sbFetch('/rest/v1/trail_items?on_conflict=user_id,kind,key',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(batch)});
+    const batch=rows.slice(i,i+200),corps=()=>JSON.stringify(sync.noMod?batch.map(r=>{const o=Object.assign({},r);delete o.modified_at;return o;}):batch);
+    const post=()=>sbFetch('/rest/v1/trail_items?on_conflict=user_id,kind,key',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:corps()});
+    try{await post();}catch(e){if(sansColonne(e)&&!sync.noMod){sync.noMod=true;await post();}else throw e;}
     batch.forEach(r=>{const k=r.kind+'|'+r.key;
       if(r.deleted){delete sync.shadow[k];delete sync.del[k];}
-      else{if(snap[k]!==undefined)sync.shadow[k]=JSON.stringify(snap[k]);delete sync.ts[k];}});
+      else{if(snap[k]!==undefined)sync.shadow[k]=canon(snap[k]);delete sync.ts[k];}
+      if(sync.th)delete sync.th[k];if(PROF_KINDS.has(r.kind))sync.pfSeen=true;});
     saveSync();
   }
   return rows.length;
@@ -3489,7 +3530,7 @@ function vGate(){
     +authFormHTML('Un compte garde ton plan et tes séances en sécurité, et te permet de les retrouver sur un autre téléphone. Ton prénom personnalise l\'app.')
     +syncLineHTML()+versionLineHTML()+'</div></main>';
 }
-const APP_VERSION='v88';   /* généré depuis sw.js par tools/build.py */
+const APP_VERSION='v89';   /* généré depuis sw.js par tools/build.py */
 function versionLineHTML(){return '<div class="mini" id="ver" style="margin-top:12px;text-align:center;opacity:.7">Ascend '+APP_VERSION+' · moteur de plan v2</div>';}
 /* compare la page chargée au cache du service worker : signale un déploiement pas encore actif */
 function checkVersion(){if(!('caches' in window))return;caches.keys().then(ks=>{const c=ks.filter(k=>/^ascend-v\d+$/.test(k)).map(k=>+k.slice(8)).sort((a,b)=>b-a)[0],el=document.getElementById('ver');
@@ -3515,7 +3556,7 @@ async function boot(){
   if(history.state&&history.state.view){view=history.state.view;PSUB=history.state.psub||null;HCUR=Object.assign({},history.state);}
   try{new MutationObserver(histSync).observe($('#sheet'),{childList:true});}catch(e){}
   sync=Object.assign({shadow:{},ts:{},del:{},lastPull:null},lsGet(SYNC_KEY,{}));
-  sync.shadow=sync.shadow||{};sync.ts=sync.ts||{};sync.del=sync.del||{};
+  sync.shadow=sync.shadow||{};sync.ts=sync.ts||{};sync.del=sync.del||{};sync.th=sync.th||{};
   auth=lsGet(AUTH_KEY,null);syncAt=sync.lastSync||null;
   try{const r=await storageGet();
     if(r&&r.value){const o=JSON.parse(r.value);S={v:2,profile:normProfile(o.profile),daily:o.daily||{},sessions:o.sessions||[],plan:(o.plan||[]).filter(p=>!oldPlan(p))};}}

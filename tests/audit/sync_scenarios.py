@@ -13,8 +13,13 @@ import json, os, sys, re, urllib.parse, datetime as dt
 from playwright.sync_api import sync_playwright
 
 RACINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-URL = 'file://' + os.path.join(RACINE, 'index.html')
+# Servie en http://127.0.0.1 (et non file://) : en file://, Chromium perd parfois le stockage au rechargement, ce qui rendait les scénarios instables.
+import http.server, threading, functools
+_srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(type('Calme', (http.server.SimpleHTTPRequestHandler,), {'log_message': lambda *a: None}), directory=RACINE))
+threading.Thread(target=_srv.serve_forever, daemon=True).start()
+URL = 'http://127.0.0.1:%d/index.html' % _srv.server_address[1]
 SERVEUR_HORODATE = os.environ.get('SERVEUR_HORODATE') == '1'
+SANS_COLONNE = os.environ.get('SANS_COLONNE') == '1'   # serveur sans la colonne modified_at (script SQL D-116 pas encore appliqué)
 
 class FauxSupabase:
     def __init__(self): self.rows = {}; self.journal = []; self.horloge = None
@@ -25,6 +30,8 @@ class FauxSupabase:
                 {'access_token': 'jeton', 'refresh_token': 'rafraichir', 'expires_in': 3600, 'user': {'id': 'u1', 'email': 'test@exemple.fr'}}))
         if u.path.startswith('/rest/v1/trail_items'):
             if request.method == 'GET':
+                if SANS_COLONNE and 'modified_at' in (q.get('select') or [''])[0]:
+                    return route.fulfill(status=400, content_type='application/json', body=json.dumps({'message': "column trail_items.modified_at does not exist"}))
                 since = None
                 for v in q.get('updated_at', []):
                     if v.startswith('gt.'): since = v[3:]
@@ -32,13 +39,22 @@ class FauxSupabase:
                 if since: rows = [r for r in rows if r['updated_at'] > since]
                 return route.fulfill(status=200, content_type='application/json', body=json.dumps(rows[:500]))
             if request.method == 'POST':
-                for r in json.loads(request.post_data or '[]'):
+                corps = json.loads(request.post_data or '[]')
+                if SANS_COLONNE and any('modified_at' in r for r in corps):
+                    return route.fulfill(status=400, content_type='application/json', body=json.dumps({'message': "Could not find the 'modified_at' column of 'trail_items'"}))
+                for r in corps:
                     if SERVEUR_HORODATE and self.horloge: r['updated_at'] = self.horloge
-                    self.rows[(r['kind'], r['key'])] = {k: r[k] for k in ('kind', 'key', 'payload', 'deleted', 'updated_at')}
+                    self.rows[(r['kind'], r['key'])] = {k: r.get(k) for k in ('kind', 'key', 'payload', 'deleted', 'updated_at', 'modified_at')}
                     self.journal.append((r['kind'], r['key'], r['deleted'], r['updated_at']))
                 return route.fulfill(status=201, body='')
         return route.fulfill(status=404, body='')
 
+def profil_serveur(srv):
+    if any(k == 'pf' for (k, _) in srv.rows):
+        p = {key: r['payload'] for (k, key), r in srv.rows.items() if k == 'pf' and not r['deleted']}
+        p['manques'] = {key: r['payload'] for (k, key), r in srv.rows.items() if k == 'pman' and not r['deleted']}
+        return p
+    r = srv.rows.get(('profile', 'me')); return (r or {}).get('payload') or {}
 def iso(t): return dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.') + '%03dZ' % (t % 1000)
 T0 = int(dt.datetime(2026, 11, 10, 8, 0, tzinfo=dt.timezone.utc).timestamp() * 1000)
 H = 3600 * 1000
@@ -56,7 +72,7 @@ def appareil(pw_browser, serveur, t, etat=None, connecte=True, erreurs=None):
     init = {}
     if etat is not None: init['trail-state-v1'] = json.dumps(etat)
     if connecte: init['trail-auth-v1'] = json.dumps({'access_token': 'jeton', 'refresh_token': 'rafraichir', 'expires_at': t + 365 * 24 * H, 'email': 'test@exemple.fr', 'user_id': 'u1'})
-    page.add_init_script("(()=>{if(sessionStorage.getItem('_init'))return;sessionStorage.setItem('_init','1');const d=%s;for(const k in d)localStorage.setItem(k,d[k]);})()" % json.dumps(init))
+    page.add_init_script("(()=>{if(location.hostname!=='127.0.0.1'||window.name==='__test_ini')return;window.name='__test_ini';const d=%s;for(const k in d)localStorage.setItem(k,d[k]);})()" % json.dumps(init))
     page.goto(URL); page.wait_for_timeout(300); avance(page, 4000)
     return ctx, page
 
@@ -89,14 +105,14 @@ def base_serveur():
     return s
 
 with sync_playwright() as pw:
-    br = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+    br = pw.chromium.launch(**({'executable_path': '/usr/bin/google-chrome', 'args': ['--no-sandbox']} if os.path.exists('/usr/bin/google-chrome') else {}))
     erreurs = []
 
     # ---- 1. Navigateur vidé (ou nouveau téléphone), puis connexion : le profil du compte survit-il ? ----
     srv = base_serveur()
     ctx, p = appareil(br, srv, T0, etat=None, connecte=False, erreurs=erreurs)
     p.evaluate("app.setAuthF('email','test@exemple.fr');app.setAuthF('password','x');app.signIn()"); avance(p, 4000)
-    e = etat(p); distant = srv.rows[('profile', 'me')]['payload']
+    e = etat(p); distant = profil_serveur(srv)
     verdict('1. Données du navigateur effacées puis connexion : le profil du compte est conservé',
             e['goal'] == PROFIL['goalDate'] and distant.get('goalDate') == PROFIL['goalDate'],
             'local : objectif %s, %d séances ; serveur : objectif %s (attendu %s)' % (e['goal'], len(e['ses']), distant.get('goalDate'), PROFIL['goalDate']))
@@ -129,7 +145,8 @@ with sync_playwright() as pw:
     srv.horloge = iso(T0 + 3 * H); modifie(B, "S=>S.sessions.push({id:'sB',date:'2026-11-10',type:'ef',dur:41,rpe:3})", T0 + 3 * H - 3 * H); synchro(B)   # B à 11 h réelles, sa montre dit 8 h
     heure(A, T0 + 4 * H); synchro(A); synchro(A)
     a = etat(A)
-    verdict('2b. Horloge de B en retard de 3 h : A reçoit quand même la séance de B',
+    if os.environ.get('DETAIL'): print('   journal 2b :', [(k, u[11:19]) for (_, k, d, u) in srv.journal], '| lastPull A', a['lastPull'], '| B', etat(B)['ses'], etat(B)['att'])
+    verdict('2b. Horloge de B en retard de 3 h : A reçoit quand même la séance de B' + ('' if SERVEUR_HORODATE else ' (demande le déclencheur serveur D-116)'),
             any(x.startswith('sB') for x in a['ses']), 'A voit %d séances (%s)' % (len(a['ses']), 'sB présente' if any(x.startswith('sB') for x in a['ses']) else 'sB ABSENTE, sans message'))
     cA.close(); cB.close()
 
@@ -142,7 +159,8 @@ with sync_playwright() as pw:
     srv.horloge = iso(T0 + 2 * H)
     modifie(B, "S=>{S.profile.name='Nouveau prénom'}", T0 + 2 * H); synchro(B)                                      # B : autre réglage, en ligne
     cA.reseau['coupe'] = False; heure(A, T0 + 3 * H); srv.horloge = iso(T0 + 3 * H); synchro(A); synchro(B); synchro(A)
-    a = etat(A); d = srv.rows[('profile', 'me')]['payload']
+    a = etat(A); d = profil_serveur(srv)
+    if os.environ.get('DETAIL'): print('   3 détail : A', a, '| profil A', A.evaluate("Object.keys(JSON.parse(localStorage.getItem('trail-state-v1')).profile).length"), '| journal', [(k, d_, u[11:19]) for (_, k, d_, u) in srv.journal][-12:])
     verdict('3. Profil modifié sur deux appareils (réglages différents) : les deux changements survivent',
             '2026-11-04' in a['manques'] and a['nom'] == 'Nouveau prénom',
             'A après synchro : prénom « %s », manques %s ; serveur : prénom « %s », manques %s' % (a['nom'], a['manques'], d.get('name'), list((d.get('manques') or {}).keys())))
@@ -151,12 +169,45 @@ with sync_playwright() as pw:
     # ---- 4. Restauration d'une sauvegarde JSON ancienne : que deviennent les séances plus récentes du compte ? ----
     srv = base_serveur(); cA, A = appareil(br, srv, T0, etat=plein, erreurs=erreurs); synchro(A)
     vieux = {'v': 2, 'profile': PROFIL, 'daily': {}, 'sessions': plein['sessions'][:2], 'plan': []}
-    A.evaluate("(o)=>{const t=document.createElement('textarea');t.id='jin';t.value=JSON.stringify(o);document.querySelectorAll('#jin').forEach(x=>x.remove());document.body.appendChild(t);app.importJSON();}", vieux)   # la vraie fonction de restauration
-    avance(A, 4000); synchro(A)
+    A.evaluate("(o)=>app.restoFichier({files:[new File([JSON.stringify(o)],'vieux.json')],value:''})", vieux)   # restauration v83 : choix « Ajouter » par défaut
+    avance(A, 500); A.evaluate("app.restoAjouter()"); avance(A, 4000); synchro(A)
     suppr = [k for k, r in srv.rows.items() if r['deleted']]
     verdict('4. Restaurer une sauvegarde de 2 séances sur un compte de 5 : les 3 autres restent sur le serveur',
             len(suppr) == 0, '%d séances marquées supprimées sur le serveur, contenu effacé : %s' % (len(suppr), all(srv.rows[k]['payload'] is None for k in suppr)))
     cA.close()
+
+    # ---- 5. D-116 : même réglage changé sur deux appareils : la modification la plus récente gagne ----
+    srv = base_serveur()
+    cA, A = appareil(br, srv, T0, etat=plein, erreurs=erreurs); cB, B = appareil(br, srv, T0, etat=plein, erreurs=erreurs)
+    synchro(A); synchro(B)
+    cA.reseau['coupe'] = True
+    modifie(B, "S=>{S.profile.name='Prénom de 9 h'}", T0 + 1 * H); srv.horloge = iso(T0 + 1 * H); synchro(B)    # B à 9 h, en ligne
+    modifie(A, "S=>{S.profile.name='Prénom de 10 h'}", T0 + 2 * H)                                               # A à 10 h, hors ligne
+    cA.reseau['coupe'] = False; heure(A, T0 + 3 * H); srv.horloge = iso(T0 + 3 * H); synchro(A); heure(B, T0 + 4 * H); synchro(B)
+    verdict('5. Même réglage changé sur deux appareils (9 h puis 10 h, hors ligne) : 10 h gagne partout',
+            etat(A)['nom'] == 'Prénom de 10 h' and etat(B)['nom'] == 'Prénom de 10 h', 'A « %s », B « %s »' % (etat(A)['nom'], etat(B)['nom']))
+    cA.close(); cB.close()
+
+    # ---- 6. D-116 : passage d'une ancienne version (profil en un bloc) à la nouvelle ----
+    srv = base_serveur()
+    cP, P0 = appareil(br, srv, T0, etat=plein, connecte=False); profN = P0.evaluate("JSON.parse(localStorage.getItem('trail-state-v1')).profile"); cP.close()   # profil tel que l'appli l'enregistre (normalisé)
+    plein6 = dict(plein, profile=profN)
+    ancien = {'shadow': {'profile|me': json.dumps(profN)}, 'ts': {}, 'del': {}, 'lastPull': iso(T0 - 24 * H), 'lastSync': T0 - 24 * H}
+    for i in range(1, 6): ancien['shadow']['session|s%d' % i] = json.dumps(seance(i, '2026-11-0%d' % i, 30 + i))
+    ctxA = br.new_context(viewport={'width': 360, 'height': 800}); ctxA.route(re.compile(r'https://[a-z]+\.supabase\.co/.*'), lambda route, request: srv.handle(route, request))
+    A = ctxA.new_page(); A.clock.install(time=quand(T0))
+    A.add_init_script("(()=>{if(location.hostname!=='127.0.0.1'||window.name==='__test_ini')return;window.name='__test_ini';localStorage.setItem('trail-state-v1',%s);localStorage.setItem('trail-sync-v1',%s);localStorage.setItem('trail-auth-v1',%s);})()" % (
+        json.dumps(json.dumps(plein6)), json.dumps(json.dumps(ancien)), json.dumps(json.dumps({'access_token': 'jeton', 'refresh_token': 'rafraichir', 'expires_at': T0 + 365 * 24 * H, 'email': 'test@exemple.fr', 'user_id': 'u1'}))))
+    A.goto(URL); A.wait_for_timeout(300); avance(A, 4000); synchro(A)
+    pf = [r for (k, _), r in srv.rows.items() if k == 'pf']
+    ok6a = len(pf) > 5 and (SANS_COLONNE or all((r.get('modified_at') or '9') < iso(T0) for r in pf if r['key'] in ('goalDate', 'goalName', 'name', 'days', 'planStart', 'onboarded')))   # réglages déjà synchronisés : ancienne heure (les valeurs par défaut ajoutées au démarrage partent avec l'heure du jour)
+    if os.environ.get('DETAIL'): print('   récents :', [(r['key'], r.get('modified_at')) for r in pf if (r.get('modified_at') or '9') >= iso(T0)])
+    cN, N = appareil(br, srv, T0 + H, etat=None, connecte=False, erreurs=erreurs)   # nouveau téléphone, navigateur vide
+    N.evaluate("app.setAuthF('email','test@exemple.fr');app.setAuthF('password','x');app.signIn()"); avance(N, 4000)
+    verdict('6. Mise à jour depuis l\'ancien profil en un bloc : réglages envoyés avec leur ancienne heure, retrouvés sur un nouveau téléphone',
+            ok6a and etat(N)['goal'] == PROFIL['goalDate'] and etat(N)['nom'] == PROFIL['name'],
+            '%d réglages sur le serveur, heures anciennes : %s ; nouveau téléphone : objectif %s, prénom %s' % (len(pf), ok6a, etat(N)['goal'], etat(N)['nom']))
+    ctxA.close(); cN.close()
 
     br.close()
 
