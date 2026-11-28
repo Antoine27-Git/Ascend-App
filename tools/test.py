@@ -30,6 +30,9 @@ ETAPES = [
 if '--ui' in sys.argv:
     for f in sorted((T / 'ui').glob('test_v*.py'), key=lambda x: int(x.stem[6:]) if x.stem[6:].isdigit() else 0):
         ETAPES.append(("Interface : " + f.name, [PY, f.name], T / 'ui', None))   # certains tests lisent un voisin par chemin relatif
+    import os
+    ETAPES.append(("Synchro à deux appareils, serveur horodateur D-116 (7 scénarios)", ['env', 'SERVEUR_HORODATE=1', PY, 'audit/sync_scenarios.py'], T, lambda s: '7 scénario(s) sur 7' in s))
+    ETAPES.append(("Synchro, serveur sans le script SQL D-116 (seul 2b attendu en échec)", ['env', 'SANS_COLONNE=1', PY, 'audit/sync_scenarios.py'], T, lambda s: '6 scénario(s) sur 7' in s and '✗ 2b.' in s))
 echecs = 0
 for nom, cmd, cwd, verdict in ETAPES:
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)

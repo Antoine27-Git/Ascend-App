@@ -66,7 +66,7 @@ with sync_playwright() as p:
     # 2. Nouveau compte sur un téléphone déjà utilisé sans compte : ce qui est local part sur le serveur vide
     srv=serveur(False);local={'v':2,'profile':PROFIL,'daily':{},'sessions':[seance(7,'2026-11-20',40)],'plan':[]}
     c,pg=appareil(b,srv,etat=local);connexion(pg)
-    chk(('profile','me') in srv.rows and srv.rows[('profile','me')]['payload'].get('goalDate')==PROFIL['goalDate'],'serveur vide : le profil local est envoyé')
+    chk(('pf','goalDate') in srv.rows and srv.rows[('pf','goalDate')]['payload']==PROFIL['goalDate'],'serveur vide : le profil local est envoyé (une ligne par réglage, D-116)')
     chk(('session','s7') in srv.rows,'serveur vide : la séance locale est envoyée')
     c.close()
     # 3. Appareil déjà synchronisé : une modification locale plus récente gagne toujours (règle inchangée)
@@ -75,7 +75,7 @@ with sync_playwright() as p:
     for i in range(1,4):sh['session|s%d'%i]=json.dumps(seance(i,'2026-11-1%d'%i,30+i))
     c,pg=appareil(b,srv,etat=plein,sync={'shadow':sh,'ts':{},'del':{},'lastPull':iso(T0-24*H)},connecte=True)
     pg.evaluate('app.syncNow()');avance(pg)
-    chk(srv.rows[('profile','me')]['payload'].get('name')=='Nouveau' and lire(pg)[0].get('name')=='Nouveau','appareil déjà synchronisé : la modification locale (prénom) est envoyée, pas écrasée')
+    chk(('pf','name') in srv.rows and srv.rows[('pf','name')]['payload']=='Nouveau' and lire(pg)[0].get('name')=='Nouveau','appareil déjà synchronisé : la modification locale (prénom) est envoyée, pas écrasée')
     c.close()
     b.close()
 chk(not errs,'aucune erreur JavaScript '+str(errs[:2]))
