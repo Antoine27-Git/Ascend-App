@@ -1,7 +1,7 @@
 # v75 (D-107) : saisie en 3 étapes (source, confirmation, bilan), effet sur le plan, « Pour comprendre » en blocs, aucune analyse IA automatique
 import json, math, os, sys
 from playwright.sync_api import sync_playwright
-sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from state import state, AUTH
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from state import state, AUTH, APP_URL
 ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));OUT=os.path.join(ROOT,'captures','ui','v75');os.makedirs(OUT,exist_ok=True)
 JOUR='2026-11-15'
 def profil():
@@ -32,14 +32,15 @@ with sync_playwright() as p:
     b=p.chromium.launch()
     c=b.new_context(viewport={'width':360,'height':800},device_scale_factor=2,is_mobile=True,has_touch=True,timezone_id='Europe/Paris',locale='fr-FR')
     c.route('**/functions/v1/**',route);c.route('**/*supabase.co/rest/**',lambda r:r.abort());c.route('**/*supabase.co/auth/**',lambda r:r.abort())
-    c.add_init_script('if(location.protocol==="file:"&&window.name!=="__test_ini"){window.name="__test_ini";localStorage.setItem("trail-state-v1",%s);localStorage.setItem("trail-auth-v1",%s);}'%(json.dumps(json.dumps(profil())),json.dumps(json.dumps(AUTH))))
+    c.add_init_script('if(location.hostname==="127.0.0.1"&&window.name!=="__test_ini"){window.name="__test_ini";localStorage.setItem("trail-state-v1",%s);localStorage.setItem("trail-auth-v1",%s);}'%(json.dumps(json.dumps(profil())),json.dumps(json.dumps(AUTH))))
     pg=c.new_page();pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.clock.set_fixed_time(JOUR+'T17:00:00+01:00');pg.goto('file://'+ROOT+'/index.html');pg.wait_for_timeout(4000)
+    pg.clock.set_fixed_time(JOUR+'T17:00:00+01:00');pg.goto(APP_URL);pg.wait_for_timeout(4000)
     chk(len(lu)>=1,'la montre est lue en silence à l\'ouverture (v86 : contrôle sur l\'appel, l\'ancien passait grâce au bouton « Ajouter une autre séance »)')
     # étape 1
     v=pg.locator('#view').inner_text()
     chk('Valider ma séance' in v and 'Noter mon effort' not in v,'accueil : bouton « Valider ma séance »')
-    chk('Ta montre' not in v and '11,6' not in v and 'Lozanne' not in v,'accueil : rien de la montre avant l\'étape 1')
+    vc=pg.locator('#view .sc').first.inner_text()   # v91 : la carte « Ma montre » liste les sorties ; la carte de la séance du jour, elle, n'en montre rien
+    chk('Ta montre' not in vc and '11,6' not in vc and 'Lozanne' not in vc,'carte du jour : rien de la montre avant l\'étape 1')
     pg.locator('#view .sc.today button',has_text="Valider ma séance").first.click();pg.wait_for_timeout(400)   # v77 : les séances non saisies ont aussi ce bouton
     t=pg.locator('#sheet').inner_text();pg.locator('#sheet .in').screenshot(path=OUT+'/1-source.png')
     chk('Étape 1 sur 3 · Source' in t and 'SÉANCE DÉTECTÉE SUR TA MONTRE' in t.upper(),'étape 1 : source')
@@ -88,9 +89,9 @@ with sync_playwright() as p:
     # sans montre lue : saisie directe, comme avant
     c2=b.new_context(viewport={'width':360,'height':800},device_scale_factor=2,is_mobile=True,has_touch=True,timezone_id='Europe/Paris',locale='fr-FR')
     c2.route('**/functions/v1/**',lambda r:r.fulfill(status=500,content_type='application/json',body='{"error":"x"}'));c2.route('**/*supabase.co/rest/**',lambda r:r.abort());c2.route('**/*supabase.co/auth/**',lambda r:r.abort())
-    c2.add_init_script('if(location.protocol==="file:"&&window.name!=="__test_ini"){window.name="__test_ini";localStorage.setItem("trail-state-v1",%s);localStorage.setItem("trail-auth-v1",%s);}'%(json.dumps(json.dumps(profil())),json.dumps(json.dumps(AUTH))))
+    c2.add_init_script('if(location.hostname==="127.0.0.1"&&window.name!=="__test_ini"){window.name="__test_ini";localStorage.setItem("trail-state-v1",%s);localStorage.setItem("trail-auth-v1",%s);}'%(json.dumps(json.dumps(profil())),json.dumps(json.dumps(AUTH))))
     p2=c2.new_page();p2.on('pageerror',lambda e:errs.append(str(e)))
-    p2.clock.set_fixed_time(JOUR+'T17:00:00+01:00');p2.goto('file://'+ROOT+'/index.html');p2.wait_for_timeout(4000)
+    p2.clock.set_fixed_time(JOUR+'T17:00:00+01:00');p2.goto(APP_URL);p2.wait_for_timeout(4000)
     p2.locator('#view .sc.today button',has_text="Valider ma séance").first.click();p2.wait_for_timeout(400)
     t=p2.locator('#sheet').inner_text();chk('Nouvelle séance' in t and 'Étape' not in t and 'Enregistrer' in t,'sans lecture de montre : formulaire direct, sans étapes')
     chk(not errs,'aucune erreur JavaScript %s'%errs[:2])

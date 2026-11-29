@@ -24,3 +24,11 @@ def state(manques=None, extra_sessions=None, theme='light', daily=None):
     ] + (extra_sessions or [])
     return {"v": 2, "profile": profile, "daily": daily or {}, "sessions": sessions, "plan": []}
 AUTH = {"access_token": "x", "refresh_token": "y", "user": {"id": "u1", "email": "a@b.c"}, "expires_at": 9999999999999, "email": "a@b.c", "user_id": "u1"}
+
+# Appli servie en http://127.0.0.1 (et non file://) : en file://, Chromium perd parfois le stockage au rechargement,
+# ce qui rendait des tests instables (constaté le 27 et le 29/11/2026).
+import http.server as _hs, threading as _th, functools as _ft, os as _os
+_RACINE = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+_SRV = _hs.ThreadingHTTPServer(('127.0.0.1', 0), _ft.partial(type('Calme', (_hs.SimpleHTTPRequestHandler,), {'log_message': lambda *a: None}), directory=_RACINE))
+_th.Thread(target=_SRV.serve_forever, daemon=True).start()
+APP_URL = 'http://127.0.0.1:%d/index.html' % _SRV.server_address[1]

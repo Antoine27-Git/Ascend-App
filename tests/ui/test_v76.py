@@ -3,7 +3,8 @@
 import json, os, re, sys, urllib.parse, datetime as dt
 from playwright.sync_api import sync_playwright
 ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-URL='file://'+os.path.join(ROOT,'index.html')
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from state import APP_URL
+URL=APP_URL
 H=3600*1000;T0=int(dt.datetime(2026,11,24,8,0,tzinfo=dt.timezone.utc).timestamp()*1000)
 def iso(t):return dt.datetime.fromtimestamp(t/1000,dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.')+'%03dZ'%(t%1000)
 PROFIL=json.load(open(os.path.join(ROOT,'tests','t_prof.json'),encoding='utf8'))
@@ -45,7 +46,7 @@ def appareil(b,srv,etat=None,sync=None,connecte=False):
     if etat is not None:init['trail-state-v1']=json.dumps(etat)
     if sync is not None:init['trail-sync-v1']=json.dumps(sync)
     if connecte:init['trail-auth-v1']=json.dumps({'access_token':'jeton','refresh_token':'r','expires_at':T0+365*24*H,'email':'t@e.fr','user_id':'u1'})
-    pg.add_init_script("(()=>{if(location.protocol!=='file:'||window.name==='__test_ini')return;window.name='__test_ini';const d=%s;for(const k in d)localStorage.setItem(k,d[k]);})()"%json.dumps(init))
+    pg.add_init_script("(()=>{if(location.hostname!=='127.0.0.1'||window.name==='__test_ini')return;window.name='__test_ini';const d=%s;for(const k in d)localStorage.setItem(k,d[k]);})()"%json.dumps(init))
     pg.goto(URL);pg.wait_for_timeout(300);avance(pg)
     return c,pg
 def avance(pg,ms=4000):pg.clock.run_for(ms);pg.wait_for_timeout(250);pg.clock.run_for(ms);pg.wait_for_timeout(250)

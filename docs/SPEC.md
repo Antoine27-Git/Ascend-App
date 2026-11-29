@@ -28,6 +28,7 @@ identifiant, jamais réattribué.
 | D-115 | Retrait des règles v1 du moteur | fait (v88) |
 | D-116 | Synchro : profil par réglage, heure de modification, horodatage et historique serveur | en vigueur (v89) ; script SQL appliqué le 28/11 |
 | D-117 | Alerte « Plan à surveiller » acquittable | en vigueur (v90) |
+| D-118 | Accueil réordonné, carte « Ma montre » par sortie | en vigueur (v91) |
 
 Les numéros provisoires des rapports d'audit (`docs/audit/`, 11/11/2026 : « D-97 à D-121 », « H-59 à H-66 ») ne correspondent pas aux décisions de ce registre : seul ce fichier fait foi.
 
@@ -3775,4 +3776,20 @@ Décidé le 15/10 (maquette A de `screens_more.py`, « Alerte acquittable, montr
 - Le niveau 2 (« Plan à revoir ») ne s'acquitte jamais.
 - Texte de la reprise : « (H-40, extrapolation) » devient « (estimation d'Ascend, aucune étude ne donne ce chiffre) » — pas de code interne à l'écran.
 **Tests.** `tests/ui/test_v90.py` (7 contrôles).
+
+### D-118 — Accueil réordonné et carte « Ma montre » par sortie (v91, 29/11/2026)
+Demande d'Antoine après sa sortie longue : la carte disait « Rien de nouveau : 3 sorties déjà enregistrées » alors que la sortie du jour
+n'était pas encore validée (elle était seulement reconnue comme la séance du jour). Maquettes `docs/maquettes/screens_montre.py` (m1 à m3).
+1. **Accueil** : date, semaine, alertes (séance non saisie, plan à surveiller, écarts, bilans), Aujourd'hui, Ma montre, objectif.
+   Boutons des alertes sur une seule ligne.
+2. **Ma montre** : chaque sortie lue sur 30 jours, avec son nom, en deux sections. **Séances prévues** : « À valider » (une séance du même
+   jour et du même genre n'est pas encore faite ; bouton « Valider ») ou « ✓ Associée » (séance et jour). **Hors plan** : « À rattacher »
+   (boutons « Enregistrer » et « Ignorer ») ou « ✓ Enregistrée hors plan ». Ce qui demande une action d'abord. Les sorties associées ou
+   enregistrées ne sont montrées que sur 7 jours.
+3. **Un seul lien « Actualiser »**, qui lit toujours 30 jours (fin de « Récupérer mes séances » et de « Chercher sur 30 jours »).
+4. **« Ignorer »** : la sortie ne compte nulle part ; gardé dans `profile.wIgn` (synchronisé), toujours ignorée après actualisation ;
+   « N sorties ignorées · Afficher » permet de revenir en arrière. Message : « elle ne compte pas dans ton entraînement ».
+5. La carte de la séance du jour ne montre toujours rien de la montre avant l'étape 1 (D-107) : seule la carte « Ma montre » liste les sorties.
+**Tests.** `tests/ui/test_v91.py` (13 contrôles) ; v28 et v75 adaptés. Les tests sensibles au rechargement passent désormais par
+`http://127.0.0.1` (`state.APP_URL`) au lieu de `file://`, où Chromium perdait parfois le stockage (v90 échouait une fois sur trois).
 
