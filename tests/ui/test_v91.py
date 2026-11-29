@@ -1,4 +1,4 @@
-# v91 : accueil réordonné (semaine en haut) et carte « Ma montre » qui dit ce que devient chaque sortie
+# v91 (titres v92 : « Sport · jour ») : accueil réordonné (semaine en haut) et carte « Ma montre » qui dit ce que devient chaque sortie
 import json, os, sys
 from playwright.sync_api import sync_playwright
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from state import state, AUTH, APP_URL
@@ -35,19 +35,19 @@ with sync_playwright() as p:
     chk('SÉANCES PRÉVUES' in t.upper() and 'HORS PLAN' in t.upper(),'deux sections : séances prévues, hors plan')
     chk('À valider' in t and 'ta séance du jour' in t,'sortie du jour : « À valider », reliée à la séance du jour')
     chk('✓ Endurance' in t,'sortie déjà enregistrée : associée à sa séance')
-    chk('Footing du soir' in t and 'À rattacher' in t,'sortie sans séance prévue : « À rattacher »')
+    chk('Course à pied\nsam. 28 nov.' in t and 'À rattacher' in t,'sortie sans séance prévue : « À rattacher »')
     chk('Chercher sur 30 jours' not in t and 'Récupérer mes séances' not in t and 'Actualiser' in t,'un seul lien « Actualiser »')
     pg.locator('.mwc').screenshot(path=OUT+'/1-montre.png')
     pg.screenshot(path=OUT+'/0-accueil.png',full_page=True)
     # ignorer
-    pg.locator('.mwc .wl',has_text='Balade avec le chien').locator('button',has_text='Ignorer').click();pg.wait_for_timeout(400)
-    chk('Balade avec le chien' not in pg.locator('.mwc').inner_text() and '1 sortie ignorée' in pg.locator('.mwc').inner_text(),'« Ignorer » retire la sortie, compteur affiché')
+    pg.locator('.mwc .wl',has_text='ven. 20 nov.').locator('button',has_text='Ignorer').click();pg.wait_for_timeout(400)
+    chk('ven. 20 nov.' not in pg.locator('.mwc').inner_text() and '1 sortie ignorée' in pg.locator('.mwc').inner_text(),'« Ignorer » retire la sortie, compteur affiché')
     chk(pg.evaluate(ST+'.profile.wIgn')=={'icu:a4':1},'ignorée gardée dans le profil (synchronisée)')
     pg.locator('.mwc button',has_text='Actualiser').click();pg.wait_for_timeout(1200)
-    chk('Balade avec le chien' not in pg.locator('.mwc').inner_text(),'toujours ignorée après actualisation')
+    chk('ven. 20 nov.' not in pg.locator('.mwc').inner_text(),'toujours ignorée après actualisation')
     pg.locator('.mwc .lnk').click();pg.wait_for_timeout(200)
     pg.locator('.mwc button',has_text='Ne plus ignorer').click();pg.wait_for_timeout(300)
-    chk('Balade avec le chien' in pg.locator('.mwc').inner_text() and pg.evaluate(ST+'.profile.wIgn')=={},'« Ne plus ignorer » la remet')
+    chk('ven. 20 nov.' in pg.locator('.mwc').inner_text() and pg.evaluate(ST+'.profile.wIgn')=={},'« Ne plus ignorer » la remet')
     # valider la sortie du jour
     pg.locator('.mwc .wl',has_text='Aujourd').locator('button',has_text='Valider').click();pg.wait_for_timeout(600)
     chk(pg.locator('#sheet').inner_text().strip()!='','« Valider » ouvre la saisie')

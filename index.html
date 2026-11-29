@@ -312,7 +312,7 @@ tr.cur td{font-weight:800}tr.fut td{color:#aab5ae}
 .btn.lien{background:transparent!important;color:var(--mut);font-weight:700;box-shadow:none}
 .lnk{border:0;background:none;font:inherit;font-weight:800;color:var(--mintT);padding:0;cursor:pointer}
 .pill.aj{background:#fff;color:var(--mintT);box-shadow:inset 0 0 0 1.5px #bfe9d2}
-svg.mi.sv{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ic.sp,.wi.sp,.d.sp{background:#e6f0fb;color:#2c6fb8}.ic.ot,.wi.ot,.d.ot{background:#eef1ee;color:#55625c}
 .btn.ajb{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0;padding:14px;border-radius:18px;background:#eefaf3;color:var(--mintT);font-weight:800;font-size:16px;box-shadow:inset 0 0 0 1.5px #c9eedb}.btn.ajb b{font-size:22px;line-height:1}
 .ajp{background:#eefaf3;border-radius:16px;padding:12px 14px;margin-top:12px}.ajp .pt{display:block;font-size:19px;font-weight:800;letter-spacing:-.01em}
 .ajp .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.ajp .tags span{background:#fff;border-radius:999px;padding:5px 10px;font-size:13px;font-weight:700}
@@ -325,8 +325,15 @@ svg.mi.sv{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;st
 .wt4 b{font-size:19px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
 .wt4 b span{font-size:12px;font-weight:600;color:var(--mut)}
 .wok{display:flex;align-items:center;gap:10px;margin-top:2px}
+.wok .wi{flex:none;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center}.wok .wi svg{width:21px;height:21px}
+.spl{padding:4px 14px}.sopt{display:flex;align-items:center;gap:12px;width:100%;padding:11px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit}
+.sopt:first-child{border-top:0}.sopt .wi{width:40px;height:40px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center}.sopt .wi svg{width:20px;height:20px}
+.sopt .tx{flex:1;min-width:0}.sopt b{display:block;font-size:15.5px}.sopt small{display:block;color:var(--mut);font-size:13px;font-weight:600}.sopt .ck{font-weight:800;color:var(--mintT);font-size:18px}
+.spg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.spg button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 2px;border:0;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);font:inherit;font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap}
+:is(.spg,.sopt,.wok) .wi.ef{background:#dcf7e8;color:#0b8f56}:is(.spg,.sopt,.wok) .wi.sl{background:#ffeedd;color:#d1601a}:is(.spg,.sopt,.wok) .wi.cf{background:#ece7fe;color:#6a4fd0}
+.spg button.on{box-shadow:inset 0 0 0 2px var(--ink)}.spg .wi{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center}.spg .wi svg{width:20px;height:20px}
 .wok i{flex:none;width:28px;height:28px;border-radius:50%;background:#dcf7e8;color:var(--mintT);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800}
-textarea.pta{min-height:64px;resize:none;overflow:hidden;line-height:1.45}
+textarea.pta{min-height:96px;resize:none;overflow:hidden;line-height:1.45}
 .pcnt{font-size:11.5px;color:var(--mut);text-align:right;margin-top:4px}
 .pquote{border-left:3px solid #dcf7e8;padding:2px 0 2px 11px;font-size:14px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
 .wk .d{position:relative}
@@ -605,6 +612,20 @@ const HEEL=['Rien','Raideur','Douleur','Boiterie'];
 const HEELC=['#2f8a5b','#8faa3a','#c9891e','#b8412e'];
 const RPEL=['Repos','Très facile','Facile','Modéré','Assez dur','Dur','Dur +','Très dur','Très dur +','Extrême','Maximal'];
 const TYPES={ef:{l:'Endurance',run:1},long:{l:'Sortie longue',run:1},qual:{l:'Qualité',run:1},race:{l:'Course',run:1},desc:{l:'Descentes',run:1},cf:{l:'Renforcement',run:0},autre:{l:'Autre',run:0}};
+/* v92 (D-119) : sport d'une sortie. Lu sur le type exact que la montre transmet à intervals.icu (Run, TrailRun, VirtualRun = tapis,
+   Walk, Hike, Ride…, Swim…) ; le nom de l'activité n'est plus lu. Modifiable à la main : le choix est gardé sur la séance enregistrée.
+   Seule la course à pied compte dans le plan et la règle des 30 jours. */
+const SPORTS={course:{l:'Course à pied',i:'run',c:'ef',s:'course, trail, tapis'},marche:{l:'Marche',i:'walk',c:'sp',s:'marche, randonnée'},
+  velo:{l:'Vélo',i:'bike',c:'sp',s:'route, VTT, home-trainer'},natation:{l:'Natation',i:'pool',c:'sp',s:'piscine, eau libre'},
+  cf:{l:'Renforcement',i:'fitness',c:'cf',s:'muscu, CrossFit'},autre:{l:'Autre',i:'ecg',c:'ot',s:'tout le reste'}};
+const GARMIN_SP=[[/^(Run|TrailRun|VirtualRun)$/,'course'],[/^(Walk|Hike)$/,'marche'],[/(Ride|^Velomobile|^Handcycle)$/,'velo'],[/Swim$/,'natation'],
+  [/^(WeightTraining|Crossfit|HighIntensityIntervalTraining|Workout)$/,'cf']];
+function sportGarmin(t){for(const [r,k] of GARMIN_SP)if(r.test(t||''))return k;return 'autre';}
+function sportOf(x){if(!x)return 'autre';if(TYPES[x.type]&&TYPES[x.type].run)return 'course';if(x.type==='cf')return 'cf';return SPI[x.sport]?x.sport:'autre';}
+const sportNom=x=>SPORTS[sportOf(x)].l;
+function applySport(e,k){if(k==='course'){if(!isRun(e))e.type=(e.dur||0)>=90?'long':'ef';e.sport=null;}else if(k==='cf'){e.type='cf';e.sport=null;}else{e.type='autre';e.sport=k;}
+  const lp=e.plannedId&&findPlan(e.plannedId);if(lp&&sportOf(lp)!==k)e.plannedId=null;}
+const tNorm=ps=>ps.ajout&&ps.title==='Footing'?'Endurance':ps.title;   /* anciennes séances ajoutées (v85) */
 const STQUAL={force:'Force max',plio:'Pliométrie',ecc:'Excentrique',mixte:'Mixte'};
 const STDOM={jambes:'Jambes',haut:'Haut du corps',mixte:'Mixte'};
 const STECC={faible:'Faible',moyenne:'Moyenne',forte:'Forte'};
@@ -817,7 +838,7 @@ function mark(scope,k,val){
 function sLine(s){
   const T=TYPES[s.type]||TYPES.autre,L=load(s);
   const m=s.type==='cf'?(cfLine(s)||(s.dur?s.dur+' min':'')):[s.dur?s.dur+' min':null,s.dist?r1(s.dist)+' km':null,s.dplus?r0(s.dplus)+' D+':null].filter(Boolean).join(' · ');
-  return '<div class="sessrow" onclick="app.edit(\''+s.id+'\')"><div style="min-width:0"><div><b>'+T.l+'</b> <span class="note">'+fmtS(s.date)+'</span>'+(s.rpe==null?'<span class="tag w">effort ?</span>':'')+(injOn()&&s.heelPost>=2?'<span class="tag b">douleur</span>':'')+((s.impacts||[]).length?'<span class="tag w">impacts</span>':'')+(s.track?'<span class="tag '+(s.track.decoup>5?'w':'ok')+'">'+(s.track.decoup!=null?r1(s.track.decoup)+' %':'trace')+'</span>':'')+'</div><div class="m">'+m+'</div></div><div class="r"><b>'+(L||'–')+'</b><div class="m">charge</div></div></div>';
+  return '<div class="sessrow" onclick="app.edit(\''+s.id+'\')"><div style="min-width:0"><div><b>'+(s.type==='autre'&&SPI[s.sport]?SPORTS[s.sport].l:T.l)+'</b> <span class="note">'+fmtS(s.date)+'</span>'+(s.rpe==null?'<span class="tag w">effort ?</span>':'')+(injOn()&&s.heelPost>=2?'<span class="tag b">douleur</span>':'')+((s.impacts||[]).length?'<span class="tag w">impacts</span>':'')+(s.track?'<span class="tag '+(s.track.decoup>5?'w':'ok')+'">'+(s.track.decoup!=null?r1(s.track.decoup)+' %':'trace')+'</span>':'')+'</div><div class="m">'+m+'</div></div><div class="r"><b>'+(L||'–')+'</b><div class="m">charge</div></div></div>';
 }
 function stepsToIcu(steps){
   const dm=sec=>sec>=60&&sec%60===0?(sec/60)+'m':Math.round(sec)+'s',L=[];
@@ -855,8 +876,9 @@ function noteAEnvoyer(r){const n=String(r.note||'').trim();if(!n)return null;if(
 /* v77 : un seul texte libre, « Ta perception » (la note de la séance). L'ancien champ « lecture » du bilan sert encore s'il est seul. */
 const PERC_MAX=600;let PERC_EDIT=null;
 function perceptionOf(r){return noteAEnvoyer(r)||(r.lecture?String(r.lecture).trim().slice(0,PERC_MAX):null);}
+function percAjuste(){document.querySelectorAll('textarea.pta').forEach(t=>{if(t.value)percGrow(t);});}   /* v92 : le cadre prend la hauteur du texte déjà écrit */
 function percGrow(t){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px';const c=t.nextElementSibling;if(c&&c.classList.contains('pcnt'))c.textContent=t.value.length+' / '+PERC_MAX;}
-function percField(v,onch){v=v||'';const rows=Math.max(3,Math.ceil(v.length/34)+v.split('\n').length-1);return '<textarea class="pta" rows="'+rows+'" maxlength="'+PERC_MAX+'" placeholder="Ex. : jambes lourdes au début, mieux en montée…" oninput="app.percGrow(this)" onchange="'+onch+'">'+esc(v)+'</textarea><div class="pcnt">'+String(v).length+' / '+PERC_MAX+'</div>';}
+function percField(v,onch){v=v||'';const rows=Math.max(4,Math.ceil(v.length/34)+v.split('\n').length-1);return '<textarea class="pta" rows="'+rows+'" maxlength="'+PERC_MAX+'" placeholder="Ex. : jambes lourdes au début, mieux en montée…" oninput="app.percGrow(this)" onchange="'+onch+'">'+esc(v)+'</textarea><div class="pcnt">'+String(v).length+' / '+PERC_MAX+'</div>';}
 function percBloc(r){const p=perceptionOf(r);
   if(PERC_EDIT===r.id)return '<div id="percEdit"><div class="lbl" style="margin-top:0"><span>Ce que tu as ressenti</span><small>facultatif</small></div>'+percField(p||'',"app.setPerc('"+r.id+"',this.value)")+'</div>';
   return p?'<div class="mini" style="margin-bottom:6px;display:flex;justify-content:space-between"><span>Ta perception</span><button class="lk" onclick="app.percAjout(\''+r.id+'\')">Modifier</button></div><div class="pquote">'+esc(p)+'</div>'
@@ -942,11 +964,8 @@ function iaCompteJour(){const t=todayISO(),c=S.profile.iaCompte||{};return c.dat
 let WT={busy:false,list:null,seen:0,err:null,days:30};
 function actToSess(a){
   const dur=Math.round((a.dur_s||0)/60);if(!a.date||!a.id||!dur)return null;
-  const t=((a.type||'')+' '+(a.name||'')).toLowerCase();let type='autre';
-  if(/run|trail|hike|walk|marche|rando|course/.test(t))type=dur>=90?'long':'ef';
-  else if(/weight|strength|crossfit|workout|hiit|muscu|force|fitness|gym/.test(t))type='cf';
-  const run=type==='ef'||type==='long';
-  return {ext:'icu:'+a.id,date:a.date,type,dur,dist:run&&a.dist_m?Math.round(a.dist_m/100)/10:null,dplus:run&&a.dplus?Math.round(a.dplus):null,dminus:run&&a.dminus?Math.round(a.dminus):null,hrAvg:a.hr_avg?Math.round(a.hr_avg):null,hrMax:a.hr_max?Math.round(a.hr_max):null,note:a.name||'',
+  const sp=sportGarmin(a.type),type=sp==='course'?(dur>=90?'long':'ef'):sp==='cf'?'cf':'autre',run=sp==='course',dist=sp!=='cf';
+  return {ext:'icu:'+a.id,date:a.date,type,sport:SPI[sp]?sp:null,dur,dist:dist&&a.dist_m?Math.round(a.dist_m/100)/10:null,dplus:dist&&a.dplus?Math.round(a.dplus):null,dminus:run&&a.dminus?Math.round(a.dminus):null,hrAvg:a.hr_avg?Math.round(a.hr_avg):null,hrMax:a.hr_max?Math.round(a.hr_max):null,note:a.name||'',
     durTot:a.elapsed_s?Math.round(a.elapsed_s/60):null,hrZ:Array.isArray(a.hr_zone_times)&&a.hr_zone_times.length?{t:a.hr_zone_times,b:Array.isArray(a.hr_zones)?a.hr_zones:null}:null};   /* D-98 : D−, temps total et temps par zone de FC lus dans intervals.icu */
 }
 function watchNew(){
@@ -955,25 +974,25 @@ function watchNew(){
 /* v91 : la carte « Ma montre » dit ce que devient chaque sortie (maquette screens_montre m1) : séances prévues (à valider / associée)
    puis hors plan (à rattacher / enregistrée hors plan). Lecture sur 30 jours ; associées montrées sur 7 jours. « Ignorer » est gardé
    dans le profil (profile.wIgn, synchronisé). */
-const nomCourt=ps=>ps.title&&ps.type!=='cf'?ps.title:(TYPES[ps.type]||TYPES.autre).l;
+const nomCourt=ps=>ps.title&&ps.type!=='cf'?tNorm(ps):(TYPES[ps.type]||TYPES.autre).l;
 function watchRows(){const t=todayISO(),l7=addDays(t,-7),ign=S.profile.wIgn||{},P=[],H=[],I=[];
   (WT.list||[]).forEach(o=>{
     if(ign[o.ext]){I.push(o);return;}
     const sx=S.sessions.find(x=>x.ext===o.ext)||S.sessions.find(x=>x.date===o.date&&Math.abs((x.dur||0)-o.dur)<=2);
     if(sx){if(o.date<l7)return;const ps=(sx.plannedId&&findPlan(sx.plannedId))||allPlan().find(p=>{const r=realizedOf(p);return r&&r.id===sx.id;});
-      (ps?P:H).push({o,k:'ok',ty:ps&&ps.type,txt:ps?'✓ '+nomCourt(ps)+(ps.ajout?' ajoutée':'')+', '+fmtD(ps.date):'✓ Enregistrée hors plan'});return;}
-    const run=o.type==='ef'||o.type==='long';
-    const c=allPlan().filter(p=>p.date===o.date&&(TYPES[p.type]||TYPES.autre).run===(run?1:0)&&!realizedOf(p)&&planStatus(p).k!=='off');
+      (ps?P:H).push({o,sx,k:'ok',ty:ps&&ps.type,txt:ps?'✓ '+nomCourt(ps)+(ps.ajout?' ajoutée':'')+', '+fmtD(ps.date):'✓ Enregistrée hors plan'});return;}
+    const c=allPlan().filter(p=>p.date===o.date&&sportOf(p)===sportOf(o)&&!realizedOf(p)&&planStatus(p).k!=='off');
     if(c.length)P.push({o,k:'av',ty:c[0].type,txt:'À valider · '+(o.date===t?'ta séance du jour : '+nomCourt(c[0]).toLowerCase():nomCourt(c[0])+' de '+fmtD(o.date))});
     else H.push({o,k:'ra',txt:'À rattacher'});});
   const ord=a=>a.sort((x,y)=>(x.k==='ok')-(y.k==='ok')||byDate(y.o,x.o));
   return {P:ord(P),H:ord(H),I};}
-function watchLigne(r,ign){const o=r.o,ty=r.ty||o.type,ico=ty==='long'||ty==='race'?'terrain':ty==='cf'?'fitness':'run',cl=ty==='long'||ty==='race'?'sl':ty==='cf'?'cf':'ef';   /* icône de la séance prévue quand la sortie y est reliée */
+function watchLigne(r,ign){const o=r.o,x=r.sx||o,sp=sportOf(x),ty=r.ty||x.type,lg=ty==='long'||ty==='race';   /* v92 : titre « Sport · jour », logo du sport (de la séance prévue quand elle y est reliée) */
+  const ico=sp==='course'?(lg?'terrain':'run'):SPORTS[sp].i,cl=sp==='course'?(lg?'sl':'ef'):SPORTS[sp].c;
   const meta=[o.date===todayISO()?'Aujourd\'hui':fmtD(o.date),durTxt(o.dur),o.dist?String(r1(o.dist)).replace('.',',')+' km':null,o.dplus?r0(o.dplus)+' m D+':null].filter(Boolean).join(' · ');
   const b=ign?'<button class="btn s" onclick="app.wIgn(\''+esc(o.ext)+'\',0)">Ne plus ignorer</button>'
     :r.k==='av'?'<button class="btn s p" onclick="app.addWatch(\''+esc(o.ext)+'\')">Valider</button>'
     :r.k==='ra'?'<div class="wbt"><button class="btn s" onclick="app.addWatch(\''+esc(o.ext)+'\')">Enregistrer</button><button class="btn s lien" onclick="app.wIgn(\''+esc(o.ext)+'\',1)">Ignorer</button></div>':'';
-  return '<div class="wl"><span class="wi '+cl+'">'+mi(ico)+'</span><div class="tx"><b>'+esc(o.note||(TYPES[o.type]||TYPES.autre).l)+'</b><div class="m">'+meta+'</div>'
+  return '<div class="wl"><span class="wi '+cl+'">'+mi(ico)+'</span><div class="tx"><b>'+SPORTS[sp].l+'</b><div class="m">'+meta+'</div>'
     +(ign?'':'<div class="st '+r.k+'">'+esc(r.txt)+'</div>')+'</div>'+b+'</div>';}
 function watchCard(){
   if(!WT.list&&WT.busy&&!WT.manual)return '';
@@ -1094,22 +1113,33 @@ function numsMini(date){
   if(d.rhr!=null&&ref!=null){const dev=d.rhr-ref;bits.push('FC repos réf. <b>'+r0(ref)+'</b>, aujourd\'hui <b'+(dev>=5?' style="color:#cf2f28"':'')+'>'+(dev>0?'+':'')+r0(dev)+'</b>');}
   return bits.join(' · ');
 }
+/* v92 (D-119) : choix du sport (maquette screens_sport sp2) ; le choix fait à la main l'emporte sur la montre */
+function vSportChoix(e){
+  return '<div class="row sbtw"><h3>Quel sport ?</h3><button class="btn x" onclick="app.spFermer()" aria-label="fermer">×</button></div>'
+    +'<div class="mini" style="margin:-4px 0 12px">'+fmtD(e.date)+(e.dur?' · '+durTxt(e.dur):'')+(e.src==='intervals'&&e.spLu?' · ta montre a lu « '+SPORTS[e.spLu].l+' »':'')+'</div>'
+    +'<div class="card spl">'+Object.keys(SPORTS).map(k=>'<button class="sopt" onclick="app.spChoix(\''+k+'\')"><span class="wi '+SPORTS[k].c+'">'+mi(SPORTS[k].i)+'</span><span class="tx"><b>'+SPORTS[k].l+'</b><small>'+SPORTS[k].s+'</small></span>'+(sportOf(e)===k?'<span class="ck">✓</span>':'')+'</button>').join('')+'</div>'
+    +'<div class="mini" style="margin-top:10px">Seule la course à pied compte dans ton plan et la règle des 30 jours.'+(e.src==='intervals'?' Ton choix est gardé : la montre ne l\'écrase plus.':'')+'</div>';}
+function sportGrille(e){const sp=sportOf(e);
+  return '<div class="lbl"><span>Sport</span></div><div class="spg">'+Object.keys(SPORTS).map(k=>'<button class="'+(sp===k?'on':'')+'" onclick="app.spChoix(\''+k+'\',1)"><span class="wi '+SPORTS[k].c+'">'+mi(SPORTS[k].i)+'</span>'+SPORTS[k].l+'</button>').join('')+'</div>'
+    +(sp==='course'?'<div class="lbl"><span>Type de course</span></div>'+chips(['ef','long','qual','desc','race'],e.type,v=>'app.setE(\'type\',\''+v+'\')','type',['Endurance','Sortie longue','Qualité','Descentes','Course'],null,'txt'):'');}
 function vEdit(){
-  const e=E,run=isRun(e),cf=e.type==='cf',shoes=S.profile.shoes;
+  if(E&&E._sp)return vSportChoix(E);
+  const e=E,run=isRun(e),cf=e.type==='cf',shoes=S.profile.shoes,sp=sportOf(e);
   const ch=(k,vals,labels,colors,cls)=>chips(vals,e[k],v=>'app.setE(\''+k+'\','+(typeof v==='string'?'\''+v+'\'':v)+')',k,labels,colors,cls);
   const inp=(k,label,ph,step)=>'<div><label class="f">'+label+'</label><input type="number" inputmode="decimal" step="'+(step||1)+'" placeholder="'+(ph||'')+'" value="'+esc(e[k])+'" onchange="app.setE(\''+k+'\',this.value)"></div>';
   const lp=e.plannedId?findPlan(e.plannedId):null,nu=lp?nutriFor(lp):null;
   const showNut=run&&modOn('nutrition')&&(e.type==='long'||(e.dur||0)>=60),ncur=e.nutri||(e.carbs>0?'oui':e.carbs===0?'rien':null);
-  const conf=!!(e._conf&&e.src==='intervals'&&!e.id),TL=(TYPES[e.type]||TYPES.autre).l;
+  const conf=!!(e._conf&&e.src==='intervals'&&!e.id),TL=(TYPES[e.type]||TYPES.autre).l,spC=sp==='course'?(e.type==='long'||e.type==='race'?'sl':'ef'):SPORTS[sp].c,spI=sp==='course'?(e.type==='long'||e.type==='race'?'terrain':'run'):SPORTS[sp].i;
   const lienPlan=function(){if(lp)return '<div class="mini" style="margin:6px 0 0">Prévue : <b>'+esc(planTitle(lp))+'</b> · <a href="#" style="color:var(--mut)" onclick="app.linkPlan(null);return false">ce n\'est pas cette séance</a></div>';
-      const cands=allPlan().filter(x=>Math.abs(daysTo(x.date)-daysTo(e.date))<=3&&!S.sessions.some(s=>s.plannedId===x.id&&s.id!==e.id));
+      const cands=allPlan().filter(x=>Math.abs(daysTo(x.date)-daysTo(e.date))<=3&&sportOf(x)===sp&&!S.sessions.some(s=>s.plannedId===x.id&&s.id!==e.id));
       return cands.length?'<label class="f">Rattacher à une séance prévue</label><select onchange="app.linkPlan(this.value)"><option value="">–</option>'+cands.map(x=>'<option value="'+x.id+'">'+fmtS(x.date)+' · '+planTitle(x)+'</option>').join('')+'</select>':'';};
-  const nbC=lp?0:allPlan().filter(x=>Math.abs(daysTo(x.date)-daysTo(e.date))<=3&&!S.sessions.some(s=>s.plannedId===x.id&&s.id!==e.id)).length;
+  const nbC=lp?0:allPlan().filter(x=>Math.abs(daysTo(x.date)-daysTo(e.date))<=3&&sportOf(x)===sp&&!S.sessions.some(s=>s.plannedId===x.id&&s.id!==e.id)).length;
   return (conf?wzHead('Valider ma séance'):'<div class="row sbtw"><h3>'+(e.id?'Séance':'Nouvelle séance')+'</h3><button class="btn x" onclick="app.close()" aria-label="fermer">×</button></div>')
   +(WZ&&!e.id?wzBar(2,conf?null:'Saisie'):'')
-  +(conf?'<h3 class="bk">Lu sur ta montre</h3><div class="wok"><i>✓</i><div style="min-width:0"><div style="font-weight:800;font-size:16px;overflow-wrap:anywhere">'+esc(e.nomMontre||TL)+'</div><div class="mini">'+fmtD(e.date)+' · '+TL.toLowerCase()+'</div></div></div>'
-      +'<div class="wt4" id="lu">'+[['Durée',durTxt(e.dur)],run&&e.dist?['Distance',r1(e.dist)+' <span>km</span>']:null,run&&e.dplus!=null?['D+',r0(e.dplus)+' <span>m</span>']:null,e.hrAvg?['FC moyenne',e.hrAvg+' <span>bpm</span>']:null].filter(Boolean).map(x=>'<div><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join('')+'</div>'
-      +'<div class="wcd" style="padding:4px 14px;margin-top:8px">'+wkv('<span style="white-space:nowrap">Compte pour</span>',(lp?esc((TYPES[lp.type]||TYPES.autre).l):'Séance en plus')+'<small>'+(lp?'prévue '+fmtD(lp.date)+(lp.dur?', '+durTxt(lp.dur):''):'aucune séance prévue rattachée')+(lp||nbC?' · <button class="lk" onclick="app.setE(\'_lk\',1)">Changer</button>':'')+'</small>')+'</div>'
+  +(conf?'<h3 class="bk">Lu sur ta montre</h3><div class="wok"><span class="wi '+spC+'">'+mi(spI)+'</span><div style="min-width:0"><div style="font-weight:800;font-size:16px;overflow-wrap:anywhere">'+SPORTS[sp].l+' · '+fmtD(e.date)+'</div>'+(e.nomMontre?'<div class="mini">'+esc(e.nomMontre)+'</div>':'')+'</div></div>'
+      +'<div class="wt4" id="lu">'+[['Durée',durTxt(e.dur)],!cf&&e.dist?['Distance',r1(e.dist)+' <span>km</span>']:null,!cf&&e.dplus!=null?['D+',r0(e.dplus)+' <span>m</span>']:null,e.hrAvg?['FC moyenne',e.hrAvg+' <span>bpm</span>']:null].filter(Boolean).map(x=>'<div><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join('')+'</div>'
+      +'<div class="wcd" style="padding:4px 14px;margin-top:8px">'+wkv('Sport',SPORTS[sp].l+'<small>'+(e.spMan?'choisi par toi':'lu sur ta montre')+' · <button class="lk" onclick="app.spOuvrir()">Changer</button></small>')
+        +wkv('<span style="white-space:nowrap">Compte pour</span>',(lp?esc((TYPES[lp.type]||TYPES.autre).l):sp==='course'||sp==='cf'?'Séance en plus':'Hors plan')+'<small>'+(lp?'prévue '+fmtD(lp.date)+(lp.dur?', '+durTxt(lp.dur):''):sp==='course'||sp==='cf'?'aucune séance prévue rattachée':'ne compte pas dans ta course')+(lp||nbC?' · <button class="lk" onclick="app.setE(\'_lk\',1)">Changer</button>':'')+'</small>')+'</div>'
       +(e._lk?lienPlan():'')
       +'<div class="mini" style="margin:8px 2px 0">Une donnée est fausse ? <button class="lk" onclick="app.wzCorriger()">Corriger</button></div>'
       +(cf?vEditCF(e):'')
@@ -1118,8 +1148,8 @@ function vEdit(){
   +(run?'<label class="filebtn">'+mi('terrain')+'<span>'+(e.track?'Remplacer la trace':'Importer ma trace (TCX ou GPX)')+'</span><input type="file" accept=".tcx,.gpx,application/xml,text/xml" onchange="app.attachTrack(this)"></label>'
       +(e.track?'<div class="mini" style="margin-top:6px">Trace analysée, '+e.track.n+' points : '+(e.src==='intervals'?'elle complète les données de la montre sans les remplacer.':'durée, distance et D+ viennent d\'elle.')+' <a href="#" style="color:var(--mintT)" onclick="app.setE(\'track\',null);return false">Retirer</a></div>':'<div class="mini" style="margin-top:6px">'+(e.src==='intervals'?'Facultatif : la montre fournit déjà les données.':'La trace remplace la durée, la distance et le D+ prévus par les vrais.')+'</div>'):'')
   +'<label class="f">Date</label><input type="date" max="'+todayISO()+'" value="'+e.date+'" onchange="app.setE(\'date\',this.value)">'
-  +'<details class="tsel"><summary>Type : '+((TYPES[e.type]||TYPES.autre).l)+'</summary>'+chips(Object.keys(TYPES),e.type,v=>'app.setE(\'type\',\''+v+'\')','type',Object.keys(TYPES).map(k=>TYPES[k].l),null,'txt')+'</details>'
-  +'<div class="g2">'+inp('dur',cf?'Durée totale (min)':'Durée (min)','min')+(run?inp('dist','Distance (km)','km','0.1'):'')+'</div>'
+  +sportGrille(e)
+  +'<div class="g2">'+inp('dur',cf?'Durée totale (min)':'Durée (min)','min')+(!cf?inp('dist','Distance (km)','km','0.1'):'')+'</div>'
   +(cf?'<div class="mini" style="margin-top:-4px">Toute la séance, échauffement compris, sans les longues pauses.</div>':'')
   +(cf?vEditCF(e):'')
   +(run?'<div class="g2">'+inp('dplus','D+ (m)','m')+inp('dminus','D− (m)','m')+'</div>':''))
@@ -1169,8 +1199,8 @@ function vSource(){const c=wzCands(),L=WT.busy?[]:c.L,min=WT.at?Math.max(0,Math.
 function openSource(){if(WZ)WZ.step=1;$('#sheet').innerHTML='<div class="sheet" onclick="if(event.target===this)app.close()"><div class="in"><div class="pad">'+vSource()+'</div></div></div>';}
 function vBilanFin(){const r=S.sessions.find(x=>x.id===BL);if(!r)return '';
   return wzHead('Séance enregistrée')+(WZ?wzBar(3):'')+bilanSeanceHTML(r)+'<button class="btn full" style="margin-top:20px" onclick="app.close()">Terminer</button>';}
-function openBilan(toTop){const p=document.querySelector('.sheet .in'),st=toTop?0:(p?p.scrollTop:0);$('#sheet').innerHTML='<div class="sheet" onclick="if(event.target===this)app.close()"><div class="in"><div class="pad" id="bilanfin">'+vBilanFin()+'</div></div></div>';const c=document.querySelector('.sheet .in');if(c)c.scrollTop=st;}
-function openSheet(toTop){const p=document.querySelector('.sheet .in'),st=toTop?0:(p?p.scrollTop:0);$('#sheet').innerHTML='<div class="sheet" onclick="if(event.target===this)app.close()"><div class="in"><div class="pad">'+vEdit()+'</div></div></div>';const c=document.querySelector('.sheet .in');if(c)c.scrollTop=st;}
+function openBilan(toTop){const p=document.querySelector('.sheet .in'),st=toTop?0:(p?p.scrollTop:0);$('#sheet').innerHTML='<div class="sheet" onclick="if(event.target===this)app.close()"><div class="in"><div class="pad" id="bilanfin">'+vBilanFin()+'</div></div></div>';const c=document.querySelector('.sheet .in');if(c)c.scrollTop=st;percAjuste();}
+function openSheet(toTop){const p=document.querySelector('.sheet .in'),st=toTop?0:(p?p.scrollTop:0);$('#sheet').innerHTML='<div class="sheet" onclick="if(event.target===this)app.close()"><div class="in"><div class="pad">'+vEdit()+'</div></div></div>';percAjuste();const c=document.querySelector('.sheet .in');if(c)c.scrollTop=st;}
 /* ---------- D-92 : Suivi = des questions, un verdict, un levier (v49) ---------- */
 let SVO={};
 const svDot=c=>'<i class="svp '+c+'"></i>';
@@ -1403,7 +1433,7 @@ function planCode(ps){
   const i=same.findIndex(p=>p.id===ps.id);
   return base+(i>=0?'-'+DOWS[wd(ps.date)].toUpperCase():'');
 }
-function planTitle(ps){if(ps.title&&ps.type!=='cf')return ps.title+(ps.dur?' '+ps.dur+' min':'')+(ps.dplus?' · '+ps.dplus+' D+':'');return (ps.type==='desc'?'Endurance'+(ps.dur?' '+ps.dur+' min':'')+' + '+(ps.reps||6)+' × 30 s descente':(TYPES[ps.type]||TYPES.autre).l+(ps.dur?' '+ps.dur+' min':''))+(ps.dplus?' · '+ps.dplus+' D+':'');}
+function planTitle(ps){if(ps.title&&ps.type!=='cf')return tNorm(ps)+(ps.dur?' '+ps.dur+' min':'')+(ps.dplus?' · '+ps.dplus+' D+':'');return (ps.type==='desc'?'Endurance'+(ps.dur?' '+ps.dur+' min':'')+' + '+(ps.reps||6)+' × 30 s descente':(TYPES[ps.type]||TYPES.autre).l+(ps.dur?' '+ps.dur+' min':''))+(ps.dplus?' · '+ps.dplus+' D+':'');}
 function realizedOf(ps){
   let s=S.sessions.find(x=>x.plannedId===ps.id);if(s)return s;
   const same=S.sessions.filter(x=>x.date===ps.date&&!x.plannedId);
@@ -2165,6 +2195,29 @@ function gardeHTML(){const G=eng().garde;if(!G.reasons.length||!S.profile.onboar
     +'<div class="row" style="gap:8px;margin-top:12px;align-items:stretch"><button class="btn" style="flex:1;font-size:14.5px;padding:11px 4px;white-space:nowrap" onclick="app.editSec(\'days\')">Modifier mes jours</button>'
     +(G.level<2?'<button class="btn p" style="flex:1;font-size:14.5px;padding:11px 4px;white-space:nowrap" onclick="app.gardeOk()">J\'ai compris</button>':'')+'</div>'
     +(G.level<2?'<div class="mini" style="margin-top:8px">Elle ne reviendra que si ta situation change.</div>':'')+'</div></div></div>';}
+/* v92 (D-119) : deux alertes d'information, acquittables (« J'ai compris », profile.alAck), qui ne bloquent rien.
+   1. Référence qui expire (P-05) : ta plus longue sortie des 30 derniers jours sort de la fenêtre avant ta prochaine sortie longue
+      prévue ; la référence (règle des 30 jours, étude Frandsen 2025) tombe alors nettement. Affichée dans les 10 jours qui précèdent.
+   2. Grosse semaine : temps de course de la semaine > 130 % de la moyenne des 4 semaines précédentes ET au-dessus du prévu.
+      Repère prudent (convention H-73) : les études sur la hausse de volume hebdomadaire sont faibles (Nielsen 2014, Damsted 2019). */
+const AL_GROS=1.3,AL_REF_J=10;
+const jN=d=>Math.round(parseISO(d).getTime()/864e5);
+function alCarte(k,titre,txt){return '<div class="card"><div class="vd"><span class="vdot" style="background:var(--sun)"></span><div style="flex:1;min-width:0"><div class="t">'+titre+'</div><div class="x" style="margin-top:4px">'+txt+'</div>'
+  +'<div class="row" style="gap:8px;margin-top:12px"><button class="btn p" style="flex:1;font-size:14.5px;padding:11px 4px;white-space:nowrap" onclick="app.alOk(\''+k+'\')">J\'ai compris</button></div></div></div></div>';}
+function refExpire(){const t=todayISO(),runs=S.sessions.filter(s=>isRun(s)&&s.dur&&s.date<=t);if(!runs.length)return null;
+  const T=jN(t),hist=runs.map(s=>({j:jN(s.date),d:s.dur}));
+  let L=null;runs.forEach(s=>{if(T-jN(s.date)<30&&(!L||s.dur>L.dur))L=s;});if(!L)return null;
+  const exp=addDays(L.date,30);if(jN(exp)-T>AL_REF_J)return null;
+  const nx=allPlan().filter(p=>p.type==='long'&&p.date>t&&!realizedOf(p)).sort(byDate)[0];if(!nx||nx.date<=exp)return null;
+  const Y=ENGINE._t.ref30(hist,jN(nx.date));if(Y>L.dur*0.9)return null;
+  return {k:'ref:'+L.id,L,exp,nx,Y};}
+function grosseSemaine(){const t=todayISO(),m0=monday(t),runMin=(a,b)=>sum(S.sessions.filter(s=>isRun(s)&&s.date>=a&&s.date<b).map(s=>s.dur||0));
+  const W=runMin(m0,addDays(t,1)),A=runMin(addDays(m0,-28),m0)/4,Pv=sum(allPlan().filter(p=>isRun(p)&&!p.ajout&&p.date>=m0&&p.date<addDays(m0,7)).map(p=>p.dur||0));
+  if(A<30||W<=AL_GROS*A||W<=Pv)return null;return {k:'gros:'+m0,W,A};}
+function alertesInfoHTML(){if(!S.profile.onboarded||!S.profile.planStart)return '';const ack=S.profile.alAck||{};let h='';
+  const r=refExpire();if(r&&!ack[r.k])h+=alCarte(r.k,'Ta référence expire le '+fd(r.exp),'Ta sortie de '+hm(r.L.dur)+' du '+fd(r.L.date)+' ne comptera plus après cette date. Sans sortie longue d\'ici là, ta référence tombera à <b style="color:var(--ink)">'+hm(r.Y)+'</b> au lieu de '+hm(r.L.dur)+' : ta sortie longue du '+fd(r.nx.date)+' sera raccourcie (règle des 30 jours).');
+  const g=grosseSemaine();if(g&&!ack[g.k])h+=alCarte(g.k,'Grosse semaine','<b style="color:var(--ink)">'+hm(g.W)+'</b> de course, +'+Math.round((g.W/g.A-1)*100)+' % par rapport à tes 4 dernières semaines ('+hm(g.A)+'). Garde la suite facile. Repère prudent, pas un seuil prouvé.');
+  return h;}
 /* ---------- D-69 : alerte d'écart et bilan de phase ---------- */
 const fd=d=>fmtS(d).replace(/\.$/,'');
 const hm=m=>{m=Math.round(m||0);const h=Math.floor(m/60),r=m%60;return h?h+' h'+(r?' '+String(r).padStart(2,'0'):''):r+' min';};
@@ -2316,11 +2369,12 @@ function openResto(){const b=restoBilan(),x='<button class="btn x" onclick="app.
 /* D-114 : « Ajouter une séance » (v85). Séance ajoutée = entrée de S.plan avec ajout:true ; le moteur ne la voit qu'une fois faite.
    Course à pied : footing d'endurance proposé par règles (conventions, pas d'étude) : 75 % de l'endurance de la semaine, 60 min au plus ;
    veille de sortie longue : 50 %, 30 min au plus ; jamais plus long que la plus longue sortie des 30 derniers jours ; une seule course ajoutée par semaine. */
-const SVG_SP={velo:'<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5L9 10h6.5l3 6.5M9 10l3 6.5h-6.5M12 16.5l3.5-6.5M15 7h2.5M8 7.5h3"/>',
-  natation:'<circle cx="15.5" cy="10.5" r="1.9"/><path d="M12.5 13L4.5 13.5"/><path d="M12.5 13C12.5 8.5 17 6 21 8"/><path d="M2.5 18c1.5 0 2-1.3 3.4-1.3S7.6 18 9.2 18s1.9-1.3 3.4-1.3S14.4 18 15.9 18s1.9-1.3 3.3-1.3 1.8 1.3 2.3 1.3"/>'};
-const svSp=k=>'<svg viewBox="0 0 24 24" class="mi sv" aria-hidden="true">'+SVG_SP[k]+'</svg>';
-function psIco(ps){return ps&&SVG_SP[ps.sport]?svSp(ps.sport):mi(TICON[ps&&ps.type]||'run');}
-const AJ_T={run:'Course à pied',cf:'Renforcement',velo:'Vélo',natation:'Natation',autre:'Autre'};
+/* v92 (D-119) : logos des sports = Material Symbols, comme course et renforcement */
+const SPI={marche:'walk',velo:'bike',natation:'pool',autre:'ecg'};
+const svSp=k=>mi(SPI[k]);
+function psIco(ps){return ps&&SPI[ps.sport]?svSp(ps.sport):mi(TICON[ps&&ps.type]||'run');}
+function psCls(ps){return ps&&SPI[ps.sport]?SPORTS[ps.sport].c:HDCLASS[ps&&ps.type]||'autre';}
+const AJ_T={run:'Course à pied',cf:'Renforcement',marche:'Marche',velo:'Vélo',natation:'Natation',autre:'Autre'};
 const AJ_MIN={ajout:0.75,max:60,veille:0.5,veilleMax:30,mini:15};
 let AJ=null;
 const ajLong=d=>allPlan().some(p=>p.date===d&&(p.type==='long'||p.type==='race')&&planStatus(p).k!=='off');
@@ -2353,8 +2407,9 @@ function ajOk(d){const t=todayISO();if(d<t)return d>=monday(t);return AJ.k!=='ru
 function vAjout(){const t=todayISO(),m0=monday(t),x='<button class="btn x" onclick="app.close()" aria-label="fermer">×</button>';
   if(!AJ.k)return '<div class="pad"><div class="row sbtw"><h3>Ajouter une séance</h3>'+x+'</div><div class="mini" style="margin:4px 0 16px">Cette semaine · '+fmtS(m0)+' au '+fmtS(addDays(m0,6))+'</div>'
     +fOpt('run','Course à pied','L\'appli te propose la séance',"app.ajType('run')",true)+fOpt('fitness','Renforcement','Tu choisis le jour',"app.ajType('cf')")
+    +fOpt('marche','Marche','Marche, randonnée. Tu choisis le jour',"app.ajType('marche')")
     +fOpt('velo','Vélo','Tu choisis le jour',"app.ajType('velo')")+fOpt('natation','Natation','Tu choisis le jour',"app.ajType('natation')")
-    +fOpt('plus','Autre','Marche, randonnée, ski… Tu choisis le jour',"app.ajType('autre')")+'</div>';
+    +fOpt('autre','Autre','Ski, yoga… Tu choisis le jour',"app.ajType('autre')")+'</div>';
   const back='<button class="btn full" style="margin-top:10px;background:transparent;color:var(--mut);font-weight:600" onclick="app.ajType(null)">‹ Autre type de séance</button>';
   let h='<div class="pad"><div class="row sbtw"><h3>'+AJ_T[AJ.k]+'</h3>'+x+'</div>';
   if(AJ.k==='run'){const deja=ajRunWeek(m0);
@@ -2398,7 +2453,7 @@ function manquesHTML(){if(!S.profile.onboarded||!S.profile.planStart)return '';c
 let WT_SHOWN=new Set();
 const durTxt=m=>m==null?'':m>=60?Math.floor(m/60)+' h'+(m%60?' '+String(Math.round(m%60)).padStart(2,'0'):''):Math.round(m)+' min';
 function fmtLong(s){const x=parseISO(s).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});return x.charAt(0).toUpperCase()+x.slice(1);}
-function psTitle(ps){const T=TYPES[ps.type]||TYPES.autre;return ps.title||(ps.type==='desc'?'Descentes':T.l);}
+function psTitle(ps){const T=TYPES[ps.type]||TYPES.autre;return tNorm(ps)||(ps.type==='desc'?'Descentes':T.l);}
 /* activité de la montre (non encore enregistrée) qui correspond à une séance de course prévue ce jour-là */
 function wmatch(ps){if(!isRun(ps)||!WT.list)return null;
   const L=watchNew().filter(o=>o.date===ps.date&&(o.type==='ef'||o.type==='long')&&!WT_SHOWN.has(o.ext));
@@ -2409,7 +2464,7 @@ function sendLink(ps){const si=sentInfo(ps),busy=WS[ps.id]==='busy';
   return '<button onclick="event.stopPropagation();app.sendWatch(\''+ps.id+'\')">'+(si?'Renvoyer (montre)':'Vers ma montre')+'</button>';}
 function nextAfter(date){return allPlan().filter(p=>p.date>date&&!['done','off'].includes(planStatus(p).k)).sort(byDate)[0]||null;}
 function todayCard(ps,i){
-  const st=planStatus(ps),cls=HDCLASS[ps.type]||'autre',run=isRun(ps),done=st.k==='done',r=st.r;
+  const st=planStatus(ps),cls=psCls(ps),run=isRun(ps),done=st.k==='done',r=st.r;
   const meta=[ps.dur?durTxt(ps.dur):null,run&&ps.type!=='race'?(ps.dplus?dpR(ps).s+' de D+':ps.dmax&&ps.gen?'moins de '+ps.dmax+' m de D+':null):null].filter(Boolean).join(' · ');
   const pill=done?'<span class="pill">Fait</span>':st.k==='missed'?'<span class="pill red">'+(!isRun(ps)&&manqueDe(ps)?'Pas faite':'Manquée'+(manqueDe(ps)?' · '+MQL[manqueDe(ps)]:''))+'</span>':st.k==='off'?'<span class="pill grey">Annulée</span>':'';
   let body='';
@@ -2451,7 +2506,7 @@ function offCard(t,st,d){
     +(st==='sick'?'<div class="mini" style="color:#cf2f28">Avec de la fièvre, des courbatures ou des symptômes dans la poitrine : repos complet, pas de séance même légère. Reprise 24 h après la fin de la fièvre.</div>':'')+'</div>';
 }
 /* v77 : une case = la séance principale (la course d'abord) ; une 2e séance le même jour s'ajoute en pastille */
-function jourClasse(ps){const k=planStatus(ps).k;return k==='done'?' done':k==='missed'?' miss':k==='off'?' off':' '+(HDCLASS[ps.type]||'autre');}
+function jourClasse(ps){const k=planStatus(ps).k;return k==='done'?' done':k==='missed'?' miss':k==='off'?' off':' '+psCls(ps);}
 function jourFond(p){return {ef:'background:#dcf7e8;color:#0b8f56',long:'background:#ffeedd;color:#d1601a',qual:'background:#ffeedd;color:#d1601a',cf:'background:#ece7fe;color:#6a4fd0',desc:'background:#e0edfd;color:#2c6fb8'}[p.type]||'';}
 function jourCase(J,q,tall,vide){const o=q&&J.find(p=>p!==q),one=p=>'<span class="d'+jourClasse(p)+'">'+psIco(p)+'</span>';
   if(o)return '<span class="st">'+one(q)+one(o)+'</span>';const c=q?one(q):(vide||'<span class="d">·</span>');return tall?'<span class="st one">'+c+'</span>':c;}
@@ -2540,7 +2595,7 @@ function vHome(){
   const pl=plannedOn(t),linked=new Set(pl.map(p=>{const r=realizedOf(p);return r?r.id:null;}).filter(Boolean));
   const extra=S.sessions.filter(x=>x.date===t&&!linked.has(x.id));
   const lim=addDays(t,-14),todo=S.sessions.filter(x=>x.rpe==null&&x.date>=lim&&x.date<=t&&!linked.has(x.id)&&!(x.date===t)).sort(byDate);
-  const alerts=gardeHTML()+manquesHTML()+ecartsHTML()+bilanHTML();
+  const alerts=gardeHTML()+alertesInfoHTML()+manquesHTML()+ecartsHTML()+bilanHTML();
   const top=off?offCard(t,st,d):'<div class="tdk">Aujourd\'hui</div>'+(pl.length?pl.map((p,i)=>todayCard(p,i)).join(''):restCard(nextAfter(t)));
   return '<header><div class="brand">Ascend<span>Reach your peak</span></div><h1>'+fmtLong(t)+'</h1><div class="sub">'+(weekLabel(t)||'Semaine '+isoWeek(t))+'</div></header><main>'
     +(P.onboarded&&P.planStart?weekStrip(t):'')+alerts+top+(!off?cjHTML():'')
@@ -2586,7 +2641,7 @@ function weekRow(d,list,first,today){
   const dw=DOWS[parseISO(d).getDay()],dd='<div class="dd">'+dw+'<b>'+parseISO(d).getDate()+'</b></div>';
   const G=h=>'<div class="wg'+(first?' f':'')+(d===today?' today':'')+'">'+h+'</div>';
   if(!list.length){const off=isOff(d);return G('<div class="wd rest">'+dd+'<div class="wi"></div><div class="wt"><b>'+(off?'Indisponible':'Repos')+'</b></div></div>');}
-  return G(list.map((ps,k)=>{const st=planStatus(ps),cls=HDCLASS[ps.type]||'autre',r=st.r,run=isRun(ps);
+  return G(list.map((ps,k)=>{const st=planStatus(ps),cls=psCls(ps),r=st.r,run=isRun(ps);
     const meta=st.k==='done'&&r?[r.dur?durTxt(r.dur):null,r.dplus?r0(r.dplus)+' m de D+':null,r.rpe!=null?'effort '+r.rpe:null].filter(Boolean).join(' · ')
       :[d===today?'aujourd\'hui':null,ps.dur?durTxt(ps.dur):null,ps.type==='cf'?(S.profile.stMode==='libre'?'séance libre':null):(dpR(ps)?dpR(ps).s+' de D+':null)].filter(Boolean).join(' · ');
     const right=st.k==='done'?'<span class="pill">Fait</span>':st.k==='missed'?'<span class="pill red">Manquée</span>':st.k==='off'?'<span class="pill grey">Annulée</span>':ps.ajout?'<span class="pill aj">Ajoutée</span>':'<span class="ch">›</span>';
@@ -2625,10 +2680,10 @@ function fWatchCard(ps){
     +(si&&!si.stale?'':'<button class="btn s" '+(busy?'disabled':'')+' onclick="app.sendWatch(\''+ps.id+'\')">'+(busy?'Envoi…':si?'Renvoyer':'Envoyer')+'</button>')+'</div>'
     +(si&&!si.stale&&!busy?'<div class="fwl"><a href="#" onclick="app.sendWatch(\''+ps.id+'\');return false">Renvoyer</a><a href="#" onclick="app.removeWatch(\''+ps.id+'\');return false">Retirer de la montre</a></div>':'')
     +(m?'<div class="mini" style="margin:6px 4px 0">'+esc(m)+'</div>':'');}
-function fOpt(icon,t,sub,fn,pri){return '<button class="fopt'+(pri?' pri':'')+'" onclick="'+fn+'"><span class="foi">'+(SVG_SP[icon]?svSp(icon):icon==='close'||icon==='plus'?'<b style="font-size:21px;line-height:1">'+(icon==='close'?'×':'+')+'</b>':mi(icon))+'</span><span class="fot"><b>'+t+'</b><span>'+sub+'</span></span><span class="ch">›</span></button>';}
+function fOpt(icon,t,sub,fn,pri){return '<button class="fopt'+(pri?' pri':'')+'" onclick="'+fn+'"><span class="foi">'+(SPI[icon]?svSp(icon):icon==='close'||icon==='plus'?'<b style="font-size:21px;line-height:1">'+(icon==='close'?'×':'+')+'</b>':mi(icon))+'</span><span class="fot"><b>'+t+'</b><span>'+sub+'</span></span><span class="ch">›</span></button>';}
 function vSessDetail(){
   const ps=PE,st=planStatus(ps),stp=isRun(ps)?sessionSteps(ps):null,nu=nutriFor(ps),today=todayISO();
-  const inj=injOn()?injCfg():null,cls=HDCLASS[ps.type]||'autre';
+  const inj=injOn()?injCfg():null,cls=psCls(ps);
   const avoid=inj&&isRun(ps)?inj.avoid.filter(a=>(a==='descentes'&&ps.type==='desc')||(a==='cotes'&&(ps.dplus||0)>200)||(a==='volume'&&(ps.dur||0)>=90)):[];
   const missRun=ps.gen&&isRun(ps)&&ps.type!=='race',canMove=ps.gen&&(st.k==='today'||st.k==='next')&&!!(ps.decale||joursLibres(ps).length);
   const dw=ps.decale?DOWN[parseISO(ps.decale).getDay()].toLowerCase():'';
@@ -3567,7 +3622,7 @@ function vGate(){
     +authFormHTML('Un compte garde ton plan et tes séances en sécurité, et te permet de les retrouver sur un autre téléphone. Ton prénom personnalise l\'app.')
     +syncLineHTML()+versionLineHTML()+'</div></main>';
 }
-const APP_VERSION='v91';   /* généré depuis sw.js par tools/build.py */
+const APP_VERSION='v92';   /* généré depuis sw.js par tools/build.py */
 function versionLineHTML(){return '<div class="mini" id="ver" style="margin-top:12px;text-align:center;opacity:.7">Ascend '+APP_VERSION+' · moteur de plan v2</div>';}
 /* compare la page chargée au cache du service worker : signale un déploiement pas encore actif */
 function checkVersion(){if(!('caches' in window))return;caches.keys().then(ks=>{const c=ks.filter(k=>/^ascend-v\d+$/.test(k)).map(k=>+k.slice(8)).sort((a,b)=>b-a)[0],el=document.getElementById('ver');
@@ -3617,7 +3672,7 @@ async function boot(){
 function applyTheme(){const t='light'; /* v24 : thème sombre masqué jusqu'à ce qu'il existe (réglage conservé dans le profil) */const dark=t==='dark'||(t==='auto'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme=dark?'dark':'light';const m=document.querySelector('meta[name=theme-color]');if(m&&document.documentElement.className.indexOf('sp')<0)m.content=dark?'#0d1613':'#f6f7f4';}
 if(window.matchMedia){try{window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{applyTheme();});}catch(e){}}
-const MI={calendar:'<path d="M200-80q-33 0-56.5-23.5T120-160v-560q0-33 23.5-56.5T200-800h40v-80h80v80h320v-80h80v80h40q33 0 56.5 23.5T840-720v560q0 33-23.5 56.5T760-80H200Zm0-80h560v-400H200v400Zm0-480h560v-80H200v80Zm0 0v-80 80Zm280 240q-17 0-28.5-11.5T440-440q0-17 11.5-28.5T480-480q17 0 28.5 11.5T520-440q0 17-11.5 28.5T480-400Zm-188.5-11.5Q280-423 280-440t11.5-28.5Q303-480 320-480t28.5 11.5Q360-457 360-440t-11.5 28.5Q337-400 320-400t-28.5-11.5ZM640-400q-17 0-28.5-11.5T600-440q0-17 11.5-28.5T640-480q17 0 28.5 11.5T680-440q0 17-11.5 28.5T640-400ZM480-240q-17 0-28.5-11.5T440-280q0-17 11.5-28.5T480-320q17 0 28.5 11.5T520-280q0 17-11.5 28.5T480-240Zm-188.5-11.5Q280-263 280-280t11.5-28.5Q303-320 320-320t28.5 11.5Q360-297 360-280t-11.5 28.5Q337-240 320-240t-28.5-11.5ZM640-240q-17 0-28.5-11.5T600-280q0-17 11.5-28.5T640-320q17 0 28.5 11.5T680-280q0 17-11.5 28.5T640-240Z"/>',run:'<path d="M520-40v-240l-84-80-40 176-276-56 16-80 192 40 64-324-72 28v136h-80v-188l158-68q35-15 51.5-19.5T480-720q21 0 39 11t29 29l40 64q26 42 70.5 69T760-520v80q-66 0-123.5-27.5T540-540l-24 120 84 80v300h-80Zm-36.5-723.5Q460-787 460-820t23.5-56.5Q507-900 540-900t56.5 23.5Q620-853 620-820t-23.5 56.5Q573-740 540-740t-56.5-23.5Z"/>',fitness:'<path d="m536-84-56-56 142-142-340-340-142 142-56-56 56-58-56-56 84-84-56-58 56-56 58 56 84-84 56 56 58-56 56 56-142 142 340 340 142-142 56 56-56 58 56 56-84 84 56 58-56 56-58-56-84 84-56-56-58 56Z"/>',home:'<path d="M240-200h120v-240h240v240h120v-360L480-740 240-560v360Zm-80 80v-480l320-240 320 240v480H520v-240h-80v240H160Zm320-350Z"/>',terrain:'<path d="m40-240 240-320 180 240h300L560-586 460-454l-50-66 150-200 360 480H40Zm521-80Zm-361 0h160l-80-107-80 107Zm0 0h160-160Z"/>',monitoring:'<path d="M120-120v-80l80-80v160h-80Zm160 0v-240l80-80v320h-80Zm160 0v-320l80 81v239h-80Zm160 0v-239l80-80v319h-80Zm160 0v-400l80-80v480h-80ZM120-327v-113l280-280 160 160 280-280v113L560-447 400-607 120-327Z"/>',nutrition:'<path d="M281.5-201.5Q200-283 200-400q0-94 55.5-168.5T401-669q-20-5-39-14.5T328-708q-33-33-42.5-78.5T281-879q47-5 92.5 4.5T452-832q23 23 33.5 52t13.5 61q13-31 31.5-58.5T572-828q11-11 28-11t28 11q11 11 11 28t-11 28q-22 22-39 48.5T564-667q88 28 142 101.5T760-400q0 117-81.5 198.5T480-120q-117 0-198.5-81.5Zm340-57Q680-317 680-400t-58.5-141.5Q563-600 480-600t-141.5 58.5Q280-483 280-400t58.5 141.5Q397-200 480-200t141.5-58.5ZM480-400Z"/>',person:'<path d="M367-527q-47-47-47-113t47-113q47-47 113-47t113 47q47 47 47 113t-47 113q-47 47-113 47t-113-47ZM160-160v-112q0-34 17.5-62.5T224-378q62-31 126-46.5T480-440q66 0 130 15.5T736-378q29 15 46.5 43.5T800-272v112H160Zm80-80h480v-32q0-11-5.5-20T700-306q-54-27-109-40.5T480-360q-56 0-111 13.5T260-306q-9 5-14.5 14t-5.5 20v32Zm296.5-343.5Q560-607 560-640t-23.5-56.5Q513-720 480-720t-56.5 23.5Q400-673 400-640t23.5 56.5Q447-560 480-560t56.5-23.5ZM480-640Zm0 400Z"/>',injury:'<path d="M480-560q-66 0-113-47t-47-113q0-66 47-113t113-47q66 0 113 47t47 113q0 66-47 113t-113 47Zm0-80q33 0 56.5-23.5T560-720q0-33-23.5-56.5T480-800q-33 0-56.5 23.5T400-720q0 33 23.5 56.5T480-640ZM160-80v-271q0-34 17-62.5t47-44.5q51-26 115.5-44T480-520q76 0 140.5 18T736-458q30 16 47 44.5t17 62.5v191q0 33-23.5 56.5T720-80H390q-46 0-78-32t-32-78q0-46 32-78t78-32h113l62-132q-20-4-41-6t-44-2q-72 0-128 17.5T261-386q-10 5-15.5 14.5T240-351v271h-80Zm230-80h48l28-60h-76q-12 0-21 9t-9 21q0 12 9 21t21 9Zm136 0h194v-191q0-11-5.5-20.5T700-386q-12-6-26-12.5T644-411L526-160Zm-46-560Zm0 426Z"/>',timer:'<path d="M360-840v-80h240v80H360Zm80 440h80v-240h-80v240Zm-99.5 291.5Q275-137 226-186t-77.5-114.5Q120-366 120-440t28.5-139.5Q177-645 226-694t114.5-77.5Q406-800 480-800q62 0 119 20t107 58l56-56 56 56-56 56q38 50 58 107t20 119q0 74-28.5 139.5T734-186q-49 49-114.5 77.5T480-80q-74 0-139.5-28.5ZM678-242q82-82 82-198t-82-198q-82-82-198-82t-198 82q-82 82-82 198t82 198q82 82 198 82t198-82ZM480-440Z"/>',down:'<path d="M640-240v-80h104L536-526 376-366 80-664l56-56 240 240 160-160 264 264v-104h80v240H640Z"/>',eye:'<path d="M480-320q75 0 127.5-52.5T660-500q0-75-52.5-127.5T480-680q-75 0-127.5 52.5T300-500q0 75 52.5 127.5T480-320Zm0-72q-45 0-76.5-31.5T372-500q0-45 31.5-76.5T480-608q45 0 76.5 31.5T588-500q0 45-31.5 76.5T480-392Zm0 192q-146 0-266-81.5T40-500q54-137 174-218.5T480-800q146 0 266 81.5T920-500q-54 137-174 218.5T480-200Z"/>',eye_off:'<path d="m644-428-58-58q9-47-27-88.5T466-622l-58-58q17-8 34.5-11.5T480-696q75 0 127.5 52.5T660-500q0 20-4 37.5T644-428ZM792-192 654-330q-38 18-79.5 24T480-296q-146 0-266-81.5T40-500q29-52 65.5-95T192-676L64-804l56-56 728 728-56 56ZM248-568q-31 27-56.5 58T146-500q49 101 149 158.5T480-284q26 0 51-4t50-12l-30-30q-13 4-25.5 6t-25.5 2q-75 0-127.5-52.5T300-500q0-13 2-25.5t6-25.5l-60-60Z"/>'};
+const MI={walk:'<path d="m280-40 112-564-72 28v136h-80v-188l202-86q14-6 29.5-7t29.5 4q14 5 26.5 14t20.5 23l40 64q26 42 70.5 69T760-520v80q-70 0-125-29t-94-74l-25 123 84 80v300h-80v-260l-84-64-72 324h-84Zm260-700q-33 0-56.5-23.5T460-820q0-33 23.5-56.5T540-900q33 0 56.5 23.5T620-820q0 33-23.5 56.5T540-740Z"/>',bike:'<path d="M620-740q-33 0-56.5-23.5T540-820q0-33 23.5-56.5T620-900q33 0 56.5 23.5T700-820q0 33-23.5 56.5T620-740ZM432-540l88 92v248h-80v-200L312-512q-14-12-19-25t-5-31q0-18 5.5-30.5T312-624l112-112q13-13 27.5-18.5T484-760q18 0 32.5 5.5T544-736l76 76q27 27 63 43.5t81 16.5v80q-63 0-114-22.5T560-604l-32-32-96 96Zm-232 60q85 0 142.5 57.5T400-280q0 85-57.5 142.5T200-80q-85 0-142.5-57.5T0-280q0-85 57.5-142.5T200-480Zm0 340q57 0 98.5-41.5T340-280q0-57-41.5-98.5T200-420q-57 0-98.5 41.5T60-280q0 57 41.5 98.5T200-140Zm560-340q85 0 142.5 57.5T960-280q0 85-57.5 142.5T760-80q-85 0-142.5-57.5T560-280q0-85 57.5-142.5T760-480Zm0 340q57 0 98.5-41.5T900-280q0-57-41.5-98.5T760-420q-57 0-98.5 41.5T620-280q0 57 41.5 98.5T760-140Z"/>',pool:'<path d="M80-120v-80q38 0 57-20t75-20q56 0 77 20t57 20q36 0 57-20t77-20q56 0 77 20t57 20q36 0 57-20t77-20q56 0 75 20t57 20v80q-59 0-77.5-20T748-160q-36 0-57 20t-77 20q-56 0-77-20t-57-20q-36 0-57 20t-77 20q-56 0-77-20t-57-20q-36 0-54.5 20T80-120Zm0-180v-80q38 0 57-20t75-20q56 0 77.5 20t56.5 20q36 0 57-20t77-20q56 0 77 20t57 20q36 0 57-20t77-20q56 0 75 20t57 20v80q-59 0-77.5-20T748-340q-36 0-55.5 20T614-300q-57 0-77.5-20T480-340q-38 0-56.5 20T346-300q-59 0-78.5-20T212-340q-36 0-54.5 20T80-300Zm196-204 133-133-40-40q-33-33-70-48t-91-15v-100q75 0 124 16.5t96 63.5l256 256q-17 11-33 17.5t-37 6.5q-36 0-57-20t-77-20q-56 0-77 20t-57 20q-21 0-37-6.5T276-504Zm392-336q42 0 71 29.5t29 70.5q0 42-29 71t-71 29q-42 0-71-29t-29-71q0-41 29-70.5t71-29.5Z"/>',ecg:'<path d="M480-480Zm0 360q-18 0-34.5-6.5T416-146L148-415q-35-35-51.5-80T80-589q0-103 67-177t167-74q48 0 90.5 19t75.5 53q32-34 74.5-53t90.5-19q100 0 167.5 74T880-590q0 49-17 94t-51 80L543-146q-13 13-29 19.5t-34 6.5Zm40-520q10 0 19 5t14 13l68 102h166q7-17 10.5-34.5T801-590q-2-69-46-118.5T645-758q-31 0-59.5 12T536-711l-27 29q-5 6-13 9.5t-16 3.5q-8 0-16-3.5t-14-9.5l-27-29q-21-23-49-36t-60-13q-66 0-110 50.5T160-590q0 18 3 35.5t10 34.5h187q10 0 19 5t14 13l35 52 54-162q4-12 14.5-20t23.5-8Zm12 130-54 162q-4 12-15 20t-24 8q-10 0-19-5t-14-13l-68-102H236l237 237q2 2 3.5 2.5t3.5.5q2 0 3.5-.5t3.5-2.5l236-237H600q-10 0-19-5t-15-13l-34-52Z"/>',calendar:'<path d="M200-80q-33 0-56.5-23.5T120-160v-560q0-33 23.5-56.5T200-800h40v-80h80v80h320v-80h80v80h40q33 0 56.5 23.5T840-720v560q0 33-23.5 56.5T760-80H200Zm0-80h560v-400H200v400Zm0-480h560v-80H200v80Zm0 0v-80 80Zm280 240q-17 0-28.5-11.5T440-440q0-17 11.5-28.5T480-480q17 0 28.5 11.5T520-440q0 17-11.5 28.5T480-400Zm-188.5-11.5Q280-423 280-440t11.5-28.5Q303-480 320-480t28.5 11.5Q360-457 360-440t-11.5 28.5Q337-400 320-400t-28.5-11.5ZM640-400q-17 0-28.5-11.5T600-440q0-17 11.5-28.5T640-480q17 0 28.5 11.5T680-440q0 17-11.5 28.5T640-400ZM480-240q-17 0-28.5-11.5T440-280q0-17 11.5-28.5T480-320q17 0 28.5 11.5T520-280q0 17-11.5 28.5T480-240Zm-188.5-11.5Q280-263 280-280t11.5-28.5Q303-320 320-320t28.5 11.5Q360-297 360-280t-11.5 28.5Q337-240 320-240t-28.5-11.5ZM640-240q-17 0-28.5-11.5T600-280q0-17 11.5-28.5T640-320q17 0 28.5 11.5T680-280q0 17-11.5 28.5T640-240Z"/>',run:'<path d="M520-40v-240l-84-80-40 176-276-56 16-80 192 40 64-324-72 28v136h-80v-188l158-68q35-15 51.5-19.5T480-720q21 0 39 11t29 29l40 64q26 42 70.5 69T760-520v80q-66 0-123.5-27.5T540-540l-24 120 84 80v300h-80Zm-36.5-723.5Q460-787 460-820t23.5-56.5Q507-900 540-900t56.5 23.5Q620-853 620-820t-23.5 56.5Q573-740 540-740t-56.5-23.5Z"/>',fitness:'<path d="m536-84-56-56 142-142-340-340-142 142-56-56 56-58-56-56 84-84-56-58 56-56 58 56 84-84 56 56 58-56 56 56-142 142 340 340 142-142 56 56-56 58 56 56-84 84 56 58-56 56-58-56-84 84-56-56-58 56Z"/>',home:'<path d="M240-200h120v-240h240v240h120v-360L480-740 240-560v360Zm-80 80v-480l320-240 320 240v480H520v-240h-80v240H160Zm320-350Z"/>',terrain:'<path d="m40-240 240-320 180 240h300L560-586 460-454l-50-66 150-200 360 480H40Zm521-80Zm-361 0h160l-80-107-80 107Zm0 0h160-160Z"/>',monitoring:'<path d="M120-120v-80l80-80v160h-80Zm160 0v-240l80-80v320h-80Zm160 0v-320l80 81v239h-80Zm160 0v-239l80-80v319h-80Zm160 0v-400l80-80v480h-80ZM120-327v-113l280-280 160 160 280-280v113L560-447 400-607 120-327Z"/>',nutrition:'<path d="M281.5-201.5Q200-283 200-400q0-94 55.5-168.5T401-669q-20-5-39-14.5T328-708q-33-33-42.5-78.5T281-879q47-5 92.5 4.5T452-832q23 23 33.5 52t13.5 61q13-31 31.5-58.5T572-828q11-11 28-11t28 11q11 11 11 28t-11 28q-22 22-39 48.5T564-667q88 28 142 101.5T760-400q0 117-81.5 198.5T480-120q-117 0-198.5-81.5Zm340-57Q680-317 680-400t-58.5-141.5Q563-600 480-600t-141.5 58.5Q280-483 280-400t58.5 141.5Q397-200 480-200t141.5-58.5ZM480-400Z"/>',person:'<path d="M367-527q-47-47-47-113t47-113q47-47 113-47t113 47q47 47 47 113t-47 113q-47 47-113 47t-113-47ZM160-160v-112q0-34 17.5-62.5T224-378q62-31 126-46.5T480-440q66 0 130 15.5T736-378q29 15 46.5 43.5T800-272v112H160Zm80-80h480v-32q0-11-5.5-20T700-306q-54-27-109-40.5T480-360q-56 0-111 13.5T260-306q-9 5-14.5 14t-5.5 20v32Zm296.5-343.5Q560-607 560-640t-23.5-56.5Q513-720 480-720t-56.5 23.5Q400-673 400-640t23.5 56.5Q447-560 480-560t56.5-23.5ZM480-640Zm0 400Z"/>',injury:'<path d="M480-560q-66 0-113-47t-47-113q0-66 47-113t113-47q66 0 113 47t47 113q0 66-47 113t-113 47Zm0-80q33 0 56.5-23.5T560-720q0-33-23.5-56.5T480-800q-33 0-56.5 23.5T400-720q0 33 23.5 56.5T480-640ZM160-80v-271q0-34 17-62.5t47-44.5q51-26 115.5-44T480-520q76 0 140.5 18T736-458q30 16 47 44.5t17 62.5v191q0 33-23.5 56.5T720-80H390q-46 0-78-32t-32-78q0-46 32-78t78-32h113l62-132q-20-4-41-6t-44-2q-72 0-128 17.5T261-386q-10 5-15.5 14.5T240-351v271h-80Zm230-80h48l28-60h-76q-12 0-21 9t-9 21q0 12 9 21t21 9Zm136 0h194v-191q0-11-5.5-20.5T700-386q-12-6-26-12.5T644-411L526-160Zm-46-560Zm0 426Z"/>',timer:'<path d="M360-840v-80h240v80H360Zm80 440h80v-240h-80v240Zm-99.5 291.5Q275-137 226-186t-77.5-114.5Q120-366 120-440t28.5-139.5Q177-645 226-694t114.5-77.5Q406-800 480-800q62 0 119 20t107 58l56-56 56 56-56 56q38 50 58 107t20 119q0 74-28.5 139.5T734-186q-49 49-114.5 77.5T480-80q-74 0-139.5-28.5ZM678-242q82-82 82-198t-82-198q-82-82-198-82t-198 82q-82 82-82 198t82 198q82 82 198 82t198-82ZM480-440Z"/>',down:'<path d="M640-240v-80h104L536-526 376-366 80-664l56-56 240 240 160-160 264 264v-104h80v240H640Z"/>',eye:'<path d="M480-320q75 0 127.5-52.5T660-500q0-75-52.5-127.5T480-680q-75 0-127.5 52.5T300-500q0 75 52.5 127.5T480-320Zm0-72q-45 0-76.5-31.5T372-500q0-45 31.5-76.5T480-608q45 0 76.5 31.5T588-500q0 45-31.5 76.5T480-392Zm0 192q-146 0-266-81.5T40-500q54-137 174-218.5T480-800q146 0 266 81.5T920-500q-54 137-174 218.5T480-200Z"/>',eye_off:'<path d="m644-428-58-58q9-47-27-88.5T466-622l-58-58q17-8 34.5-11.5T480-696q75 0 127.5 52.5T660-500q0 20-4 37.5T644-428ZM792-192 654-330q-38 18-79.5 24T480-296q-146 0-266-81.5T40-500q29-52 65.5-95T192-676L64-804l56-56 728 728-56 56ZM248-568q-31 27-56.5 58T146-500q49 101 149 158.5T480-284q26 0 51-4t50-12l-30-30q-13 4-25.5 6t-25.5 2q-75 0-127.5-52.5T300-500q0-13 2-25.5t6-25.5l-60-60Z"/>'};
 function mi(k,cls){return '<svg viewBox="0 -960 960 960" class="mi'+(cls?' '+cls:'')+'" aria-hidden="true">'+(MI[k]||'')+'</svg>';}
 
 const ICONS2_OLD={home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>',
@@ -3654,6 +3709,7 @@ addEventListener('popstate',e=>{
 const app=window.app={
   go(v){view=v;if(v==='profil'||v==='biblio'){PSUB=null;POPEN={};}render();window.scrollTo(0,0);},
   bibTheme(t){const c=$('.bchips'),x=c?c.scrollLeft:0;BIBT=t;render();const n=$('.bchips');if(n)n.scrollLeft=x;},   /* v87 : la rangée de thèmes garde sa position */
+  alOk(k){S.profile.alAck=Object.assign({},S.profile.alAck,{[k]:1});save();render();},
   gardeOk(){const G=eng().garde;S.profile.gardeAck=gardeSig(G);save();render();},
   psub(k){PSUB=k;POPEN={};exportText=null;render();window.scrollTo(0,0);},
   ptog(k,def){POPEN[k]=!accOpen(k,def);render();},
@@ -3716,6 +3772,9 @@ const app=window.app={
     if(k==='type'||k==='track'||k==='scoreType'||k==='cfJ'||k==='_lk'){openSheet(k==='type');return;}
     if(k==='wodName'){const wh=$('#wodhist');if(wh)wh.outerHTML=wodHistHTML(E);}
     mark($('#sheet'),k,E[k]);const h=$('#rpeh');if(h&&k==='rpe')h.innerHTML=E.rpe!=null?E.rpe+' · '+RPEL[E.rpe]:'';const c=$('#calc');if(c)c.innerHTML=calcLine(E);},
+  spOuvrir(){E._sp=1;openSheet(true);},
+  spFermer(){delete E._sp;openSheet(true);},
+  spChoix(k,grille){if(!SPORTS[k])return;if(sportOf(E)!==k){applySport(E,k);E.spMan=1;}delete E._sp;openSheet(!grille);},
   setNutri(v){E.nutri=v;if(v==='rien')E.carbs=0;else if(v==='ns'){E.carbs=null;E.fluids=null;E.gi=null;E.dip=null;E.nutriNote=null;}else if(v==='oui'&&E.carbs===0)E.carbs=null;openSheet();},
   async sendWatch(id){
     const ps=findPlan(id);if(!ps)return;
@@ -3751,10 +3810,10 @@ const app=window.app={
   wIgnVoir(){WT.showIgn=!WT.showIgn;render();},
   addWatch(ext){
     const o=(WT.list||[]).find(x=>x.ext===ext);if(!o)return;
-    const cand=allPlan().filter(p=>p.date===o.date&&(TYPES[p.type]||TYPES.autre).run===((o.type==='ef'||o.type==='long')?1:0)&&!realizedOf(p));
+    const cand=allPlan().filter(p=>p.date===o.date&&sportOf(p)===sportOf(o)&&!realizedOf(p));
     const wz0=WZ;app.newSession(cand.length===1?cand[0].id:null,true);WZ=Object.assign(wz0||{pid:null},{step:2});
     /* D-98 : rattachée à une séance prévue, l'activité en garde le type (la montre ne fournit que les mesures) */
-    Object.assign(E,{date:o.date,type:cand.length===1?cand[0].type:o.type,dur:o.dur,dist:o.dist,dplus:o.dplus,dminus:o.dminus||null,hrAvg:o.hrAvg,hrMax:o.hrMax,note:o.note,nomMontre:o.note,ext:o.ext,src:'intervals',durTot:o.durTot||null,hrZ:o.hrZ||null,_conf:1});
+    Object.assign(E,{date:o.date,type:cand.length===1?cand[0].type:o.type,sport:o.sport||null,spLu:sportOf(o),dur:o.dur,dist:o.dist,dplus:o.dplus,dminus:o.dminus||null,hrAvg:o.hrAvg,hrMax:o.hrMax,note:o.note,nomMontre:o.note,ext:o.ext,src:'intervals',durTot:o.durTot||null,hrZ:o.hrZ||null,_conf:1});
     openSheet(true);},
   attachTrack(input){const f=input.files&&input.files[0];if(!f)return;const rd=new FileReader();
     rd.onload=()=>{try{const pts=parseTrack(rd.result),m=trackMetrics(pts);if(!m){flash('Trace illisible ou trop courte');return;}
@@ -3763,7 +3822,7 @@ const app=window.app={
       else{if(m.dur)E.dur=m.dur;if(m.dist)E.dist=m.dist;if(m.hrAvg)E.hrAvg=m.hrAvg;if(m.hrMax)E.hrMax=m.hrMax;if(m.dplus>0)E.dplus=m.dplus;if(m.dminus>0)E.dminus=m.dminus;}
       openSheet();flash('Trace analysée');}catch(e){flash('Trace illisible');}};
     rd.readAsText(f);},
-  saveE(){if(!E.date){flash('Date manquante');return;}if(E.date>todayISO()){flash('Date dans le futur');return;}if(!E.dur){flash('Durée manquante');return;}if(E.type==='cf'&&!cfJ(E)){flash('Jambes sollicitées : non, un peu ou beaucoup ?');return;}delete E.aiBusy;delete E.aiFresh;delete E._conf;delete E._lk;const neuve=!E.id,wz=WZ;
+  saveE(){if(!E.date){flash('Date manquante');return;}if(E.date>todayISO()){flash('Date dans le futur');return;}if(!E.dur){flash('Durée manquante');return;}if(E.type==='cf'&&!cfJ(E)){flash('Jambes sollicitées : non, un peu ou beaucoup ?');return;}delete E.aiBusy;delete E.aiFresh;delete E._conf;delete E._lk;delete E._sp;const neuve=!E.id,wz=WZ;
     if(E.id){const i=S.sessions.findIndex(x=>x.id===E.id);S.sessions[i]=E;}else{E.id=uid();S.sessions.push(E);}
     S.sessions.sort(byDate);save();const sv=E;
     /* D-107 : étape 3, le bilan calculé s'affiche tout de suite après une nouvelle séance de course (sans appel à l'IA).

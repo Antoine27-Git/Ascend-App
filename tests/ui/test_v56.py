@@ -24,7 +24,7 @@ with sync_playwright() as p:
     txt=pg.locator('#sheet').inner_text()
     chk('Étape 2 sur 3 · Confirmation' in txt and 'Sortie longue' in txt,'v75 (D-107) : confirmation en lecture seule, type de la séance prévue')
     pg.locator('#sheet button',has_text='Corriger').click();pg.wait_for_timeout(400);txt=pg.locator('#sheet').inner_text()   # v75 : « Corriger » rouvre le formulaire complet
-    chk('Type : Sortie longue' in txt,'type de la séance prévue (Sortie longue), pas déduit de la durée')
+    chk('Course à pied' in txt and pg.locator('#sheet .spg button.on',has_text='Course à pied').count()==1 and 'Sortie longue' in pg.locator('#sheet .on',has_text='Sortie longue').first.inner_text(),'type de la séance prévue (Sortie longue), pas déduit de la durée')
     vals=pg.locator('#sheet input[type=number]').evaluate_all('l=>l.map(x=>x.value)')
     chk('150' in vals,'D− lu dans intervals.icu : '+str(vals))
     if TCX:
