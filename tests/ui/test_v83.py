@@ -4,7 +4,7 @@
 # repris du test v75 ; : saisie en 3 étapes (source, confirmation, bilan), effet sur le plan, « Pour comprendre » en blocs, aucune analyse IA automatique
 import json, math, os, sys
 from playwright.sync_api import sync_playwright
-sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from state import state, AUTH
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from state import state, AUTH, APP_URL
 ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));OUT=os.path.join(ROOT,'captures','ui','v83');os.makedirs(OUT,exist_ok=True)
 JOUR='2026-11-24'
 def profil():
@@ -34,9 +34,9 @@ def route(r):
 def ouvrir(b,st):
     c=b.new_context(viewport={'width':360,'height':800},device_scale_factor=2,is_mobile=True,has_touch=True,timezone_id='Europe/Paris',locale='fr-FR',accept_downloads=True)
     c.route('**/functions/v1/**',route);c.route('**/*supabase.co/rest/**',lambda r:r.abort());c.route('**/*supabase.co/auth/**',lambda r:r.abort())
-    c.add_init_script('if(location.protocol==="file:"&&window.name!=="__test_ini"){window.name="__test_ini";localStorage.setItem("trail-state-v1",%s);localStorage.setItem("trail-auth-v1",%s);}'%(json.dumps(json.dumps(st)),json.dumps(json.dumps(AUTH))))
+    c.add_init_script('if(location.hostname==="127.0.0.1"&&window.name!=="__test_ini"){window.name="__test_ini";localStorage.setItem("trail-state-v1",%s);localStorage.setItem("trail-auth-v1",%s);}'%(json.dumps(json.dumps(st)),json.dumps(json.dumps(AUTH))))
     pg=c.new_page();pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.clock.set_fixed_time(JOUR+'T17:00:00+01:00');pg.goto('file://'+ROOT+'/index.html');pg.wait_for_timeout(3500)
+    pg.clock.set_fixed_time(JOUR+'T17:00:00+01:00');pg.goto(APP_URL);pg.wait_for_timeout(3500)
     return c,pg
 def etat(pg):return json.loads(pg.evaluate("localStorage.getItem('trail-state-v1')"))
 def seance(i,d):return {'id':'r%d'%i,'date':d,'type':'ef','dur':40,'rpe':3}

@@ -1,7 +1,7 @@
 # v74 (D-106) : carte « Passer à N courses par semaine ? » — avant un week-end choc et avant le bloc spécifique ; refus définitif ; ajout du jour
 import json, os, sys
 from playwright.sync_api import sync_playwright
-sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from state import state, AUTH
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from state import state, AUTH, APP_URL
 ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));OUT=os.path.join(ROOT,'captures','ui','v74');os.makedirs(OUT,exist_ok=True)
 def profil(org_bloc=None):
     st=state(manques={});P=st['profile']
@@ -27,9 +27,9 @@ def page(ctx,st,quand):
         E.sessions.filter(x=>runs.has(x.type)&&x.date>=d&&x.date<f&&x.date<q).forEach(x=>st.sessions.push({id:"h"+(n++),date:x.date,type:x.type,dur:x.dur,dplus:x.dplus||0,rpe:3,planId:x.id}));d=f;}
       return st;}''',[st,quand])
     p0.close()
-    ctx.add_init_script('if(location.protocol==="file:"&&window.name!=="__test_ini"){window.name="__test_ini";localStorage.setItem("trail-state-v1",%s);localStorage.setItem("trail-auth-v1",%s);}'%(json.dumps(json.dumps(st)),json.dumps(json.dumps(AUTH))))
+    ctx.add_init_script('if(location.hostname==="127.0.0.1"&&window.name!=="__test_ini"){window.name="__test_ini";localStorage.setItem("trail-state-v1",%s);localStorage.setItem("trail-auth-v1",%s);}'%(json.dumps(json.dumps(st)),json.dumps(json.dumps(AUTH))))
     pg=ctx.new_page();pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.clock.set_fixed_time(quand+'T08:00:00+01:00');pg.goto('file://'+ROOT+'/index.html');pg.wait_for_timeout(3500)
+    pg.clock.set_fixed_time(quand+'T08:00:00+01:00');pg.goto(APP_URL);pg.wait_for_timeout(3500)
     try:pg.wait_for_selector('#view .sc, #view .cj',timeout=15000);pg.wait_for_timeout(800)
     except Exception:pass
     return pg
