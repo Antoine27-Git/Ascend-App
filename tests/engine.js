@@ -272,7 +272,7 @@ function build(inp){
     for(let w=-3;w<=0;w++){autresDows.forEach(d=>hist.push({j:(w-1)*7+off(d),d:aut,t:'declare'}));hist.push({j:(w-1)*7+offSL,d:Math.max(lr,+St.dur4w||0),t:'declare'});}}
   else if(!St.freq4w&&St.pauseSince&&St.pauseSince!=='gt6'&&St.beforeFreq){
     const f=St.pauseSince==='lt2'?0.65:0.50;vol0=St.beforeFreq*(St.beforeDur||0)/60*f;
-    G(1,'Reprise après une interruption : volume de départ réduit à '+Math.round(f*100)+' % de ton volume d\'avant (H-40, extrapolation).');}
+    G(1,'Reprise après une interruption : volume de départ réduit à '+Math.round(f*100)+' % de ton volume d\'avant (estimation d\'Ascend, aucune étude ne donne ce chiffre).');}
   if(St.lastLong&&St.lastLong.date&&St.lastLong.dur&&St.lastLong.date<start)hist.push({j:jourOf(St.lastLong.date),d:+St.lastLong.dur,t:'declare'});
   vol0=vol0||0;
   let vDep=vol0;if(vol0*60<Math.min(3,n)*PLANCHER-EPS)vDep=Math.min(3,n)*PLANCHER/60;   /* D-65b */

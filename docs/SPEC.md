@@ -26,7 +26,8 @@ identifiant, jamais réattribué.
 | D-113 | Bibliothèque : 5e onglet, fiches d'études | en vigueur (v84) |
 | D-114 | Ajouter une séance (course proposée, autres sports) | en vigueur (v85) |
 | D-115 | Retrait des règles v1 du moteur | fait (v88) |
-| D-116 | Synchro : profil par réglage, heure de modification, horodatage et historique serveur | en vigueur (v89) ; script SQL à appliquer |
+| D-116 | Synchro : profil par réglage, heure de modification, horodatage et historique serveur | en vigueur (v89) ; script SQL appliqué le 28/11 |
+| D-117 | Alerte « Plan à surveiller » acquittable | en vigueur (v90) |
 
 Les numéros provisoires des rapports d'audit (`docs/audit/`, 11/11/2026 : « D-97 à D-121 », « H-59 à H-66 ») ne correspondent pas aux décisions de ce registre : seul ce fichier fait foi.
 
@@ -3766,4 +3767,12 @@ aucune version antérieure.
 sur chaque appareil suffit (mise à jour automatique). L'historique serveur n'a pas encore d'écran : une restauration se fait à la main.
 **Tests.** `tests/audit/sync_scenarios.py` (7 scénarios, servi en http local) entre dans `tools/test.py --ui` : 7/7 avec serveur horodateur,
 6/7 sans la colonne (seul 2b) ; `tests/ui/test_v76.py` mis à jour (lignes par réglage).
+
+### D-117 — Alerte « Plan à surveiller » acquittable (v90, 29/11/2026)
+Décidé le 15/10 (maquette A de `screens_more.py`, « Alerte acquittable, montrée une fois ») mais jamais codé : Antoine l'a remarqué le 29/11.
+- Boutons « Modifier mes jours » et « J'ai compris ». « J'ai compris » enregistre une empreinte du niveau et des raisons (`profile.gardeAck`,
+  synchronisée) : l'alerte reste masquée tant que les raisons ne changent pas, et revient dès qu'elles changent.
+- Le niveau 2 (« Plan à revoir ») ne s'acquitte jamais.
+- Texte de la reprise : « (H-40, extrapolation) » devient « (estimation d'Ascend, aucune étude ne donne ce chiffre) » — pas de code interne à l'écran.
+**Tests.** `tests/ui/test_v90.py` (7 contrôles).
 
