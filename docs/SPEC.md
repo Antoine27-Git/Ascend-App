@@ -3793,3 +3793,32 @@ n'était pas encore validée (elle était seulement reconnue comme la séance du
 **Tests.** `tests/ui/test_v91.py` (13 contrôles) ; v28 et v75 adaptés. Les tests sensibles au rechargement passent désormais par
 `http://127.0.0.1` (`state.APP_URL`) au lieu de `file://`, où Chromium perdait parfois le stockage (v90 échouait une fois sur trois).
 
+
+### D-119 — Sport lu sur la montre, alertes d'information, cadre de perception (v92, 29/11/2026)
+Lot « régularité ». Maquettes `docs/maquettes/screens_sport.py` (sp1 à sp3), `screens_icones.py` (i1), `screens_regularite.py` (r4b, r5),
+`screens_montre.py` (m4).
+1. **Sport d'une sortie.** Lu sur le **type exact** que la montre transmet à intervals.icu ; le nom de l'activité n'est plus lu (une marche
+   nommée « Sortie course » était comptée comme course). Course à pied : `Run`, `TrailRun`, `VirtualRun` (tapis). Marche : `Walk`, `Hike`.
+   Vélo : `…Ride`. Natation : `…Swim`. Renforcement : `WeightTraining`, `Crossfit`, `HighIntensityIntervalTraining`, `Workout`. Le reste : Autre.
+   **Seule la course à pied compte** dans le plan et la règle des 30 jours ; les autres sports sont enregistrés (durée, effort) sans toucher
+   au plan (`type:'autre'`, `sport`). Une rando de 4 h compte donc zéro pour le plan : aucune étude ne donne d'équivalence fiable avec la course.
+2. **Changer à la main.** Confirmation : ligne « Sport · lu sur ta montre · Changer » → liste des 6 sports. Le choix (`spMan`) est gardé
+   sur la séance : la carte « Ma montre » suit la séance enregistrée, pas la montre. Passer d'un sport à un autre détache la séance prévue
+   d'un autre sport. Saisie à la main : grille des 6 sports, puis le type de course pour la course à pied. Mise en forme commune à toutes
+   les séances : logo du sport, titre « Sport · jour », nom Garmin dessous.
+3. **Logos** : Material Symbols (comme course et renforcement) — marche `directions_walk`, vélo `directions_bike`, natation `pool`,
+   autre `ecg_heart` ; bleu pour marche, vélo, natation, gris pour autre. « Ajouter une séance » propose aussi la marche.
+4. **Carte « Ma montre »** : le sport en titre, le jour en tête de la ligne de détail (sur téléphone, « Sport · jour » était coupé).
+   Une sortie n'est proposée « À valider » que pour une séance prévue **du même sport**. Les anciennes séances ajoutées « Footing »
+   s'affichent « Endurance ».
+5. **Alerte « Ta référence expire »** (P-05) : ta plus longue sortie des 30 derniers jours sort de la fenêtre avant ta prochaine sortie
+   longue prévue, et la référence tomberait de plus de 10 %. Affichée dans les 10 jours qui précèdent. Base : règle des 30 jours (étude,
+   Frandsen 2025) et mémoire dégressive de D-94 (convention H-40).
+6. **Alerte « Grosse semaine »** : temps de course de la semaine > 130 % de la moyenne des 4 semaines précédentes **et** au-dessus du prévu.
+   Information seule, « J'ai compris » (`profile.alAck`, synchronisé). **Convention H-73** : repère prudent, pas un seuil prouvé.
+7. **« Semaine chargée » abandonnée** (décision d'Antoine) : une séance manquée sans raison « fatigue » est déjà neutre (D-72) et la semaine
+   suivante se cale sur ce qui a été couru ; le mode n'ajoutait qu'un message.
+8. **Cadre « Ce que tu as ressenti »** : 4 lignes au départ, il prend la hauteur du texte déjà écrit à l'ouverture.
+9. **« Ta perception » dans un cadre blanc** (maquette `screens_saisie3`, demande d'Antoine) : effort ressenti sur 2 lignes de 5 boutons
+   (au lieu de 10 cases grises), le mot repère s'affiche au choix (« 3 · modéré ») entre les deux bornes ; partout où l'effort est noté.
+**Tests.** `tests/ui/test_v92.py` (25 contrôles) ; v56, v85, v91 adaptés.

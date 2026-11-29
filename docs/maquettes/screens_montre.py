@@ -60,4 +60,12 @@ def m3():
     h += '<div class="fr" style="margin-bottom:4px">' + card('<div class="h2">Objectif Perso 80kms · J−336</div><div class="mini">Jalon : Trail des coursières 2027 · J−160</div>', 'p') + '</div>'
     h += '<div class="mini" style="margin:0 4px">« Plan à surveiller », quand il est affiché, va au même endroit que « Séance non saisie » : sous la semaine.</div>'
     return B2.doc(h)
-EXPORT = ['m1', 'm2', 'm3']
+
+def m4():
+    h = title('5', 'Ma montre : le sport et le jour en titre, au lieu du nom Garmin')
+    rows = (sec('Séances prévues') + ligne('sl', 'terrain', 'Course à pied · dim. 29 nov.', '1 h 10 · 10,3 km · 170 m D+', '✓ Sortie longue', 'ok')
+            + ligne('ef', 'run', 'Course à pied · ven. 27 nov.', '29 min · 4,3 km · 19 m D+', '✓ Endurance ajoutée', 'ok')
+            + sec('Hors plan') + ligne('ef', 'run', 'Marche · sam. 28 nov.', '50 min · 3,5 km', 'À rattacher', 'ra', '<span style="display:flex;flex-direction:column;gap:6px"><span class="bsm g">Enregistrer</span><span class="bsm" style="color:var(--mut);text-align:center">Ignorer</span></span>'))
+    h += '<div class="fr" style="margin-bottom:4px">' + card('<div class="sb"><div class="h2">Ma montre</div><div class="mini">30 derniers jours</div></div><div class="mw">' + rows + '</div><div class="lnk2">Actualiser</div>', 'p') + '</div>'
+    return B2.doc(h)
+EXPORT = ['m1', 'm2', 'm3', 'm4']
