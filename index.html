@@ -225,7 +225,7 @@ details.stq summary{font-size:14px;color:var(--mut);font-weight:600;cursor:point
 .fopt .foi{width:36px;height:36px;border-radius:11px;background:#e3f5ec;color:var(--mintT);display:grid;place-items:center;flex:none}.fopt.pri .foi{background:rgba(255,255,255,.55);color:inherit}
 .fopt .fot{flex:1;min-width:0}.fopt .fot b{display:block;font-size:15px}.fopt .fot span{display:block;font-size:12.5px;color:var(--mut)}.fopt.pri .fot span{color:inherit;opacity:.8}
 .fopt .ch{color:var(--mut);font-size:20px}
-.rpe-anc{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:5px;text-align:center;font-size:10.5px;line-height:1.15;font-weight:700;color:var(--mut)}
+
 .nsw{background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1.5px var(--line);padding:12px 14px;margin-top:4px}
 .nsw>label{display:flex;align-items:center;gap:12px;cursor:pointer}.nsw>label>span{flex:1}.nsw b{display:block;font-size:15px}.nsw small{display:block;font-size:12.5px;color:var(--mut)}
 .nsw>label input{position:absolute;opacity:0;width:1px;height:1px}
@@ -333,6 +333,11 @@ tr.cur td{font-weight:800}tr.fut td{color:#aab5ae}
 :is(.spg,.sopt,.wok) .wi.ef{background:#dcf7e8;color:#0b8f56}:is(.spg,.sopt,.wok) .wi.sl{background:#ffeedd;color:#d1601a}:is(.spg,.sopt,.wok) .wi.cf{background:#ece7fe;color:#6a4fd0}
 .spg button.on{box-shadow:inset 0 0 0 2px var(--ink)}.spg .wi{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center}.spg .wi svg{width:20px;height:20px}
 .wok i{flex:none;width:28px;height:28px;border-radius:50%;background:#dcf7e8;color:var(--mintT);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800}
+.pcd{padding:14px}.scale.g5{grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.scale.g5 .chip{height:46px;border-radius:13px;background:#fff;box-shadow:inset 0 0 0 1.5px #dfe6e0;font-size:16px;font-weight:800;color:var(--ink)}
+.scale.g5 .chip.on{background:#e7f3ec;color:var(--mintT);box-shadow:inset 0 0 0 2px var(--mintT)}
+.rpe-leg{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-top:8px;font-size:12.5px;font-weight:600;color:var(--mut)}.rpe-leg b{color:var(--mintT);font-size:14px;font-weight:800}
+.pcd textarea.pta{background:#fff;border:0;box-shadow:inset 0 0 0 1.5px #dfe6e0}.pcd textarea.pta:focus{outline:0;box-shadow:inset 0 0 0 1.5px var(--mintT)}
 textarea.pta{min-height:96px;resize:none;overflow:hidden;line-height:1.45}
 .pcnt{font-size:11.5px;color:var(--mut);text-align:right;margin-top:4px}
 .pquote{border-left:3px solid #dcf7e8;padding:2px 0 2px 11px;font-size:14px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
@@ -415,7 +420,7 @@ details>*:not(summary){margin-top:10px}
 .daynav button,.wknav button{width:44px;height:44px}
 .scale.r10{grid-template-columns:repeat(10,1fr);gap:3px}
 .rpe-ends{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut);margin-top:6px}
-.rpe-now{font-size:15px;font-weight:800;color:var(--mintT);min-height:21px;margin-top:2px;text-align:center}
+
 .bk{font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mintT);margin:20px 2px 8px}
 .wz{display:flex;gap:6px;margin:12px 0 2px}.wz i{flex:1;height:4px;border-radius:2px;background:#dfe6e0}.wz i.on{background:var(--mintT)}
 .wzl{font-size:12px;color:var(--mut);font-weight:700;margin-top:6px}
@@ -878,6 +883,7 @@ const PERC_MAX=600;let PERC_EDIT=null;
 function perceptionOf(r){return noteAEnvoyer(r)||(r.lecture?String(r.lecture).trim().slice(0,PERC_MAX):null);}
 function percAjuste(){document.querySelectorAll('textarea.pta').forEach(t=>{if(t.value)percGrow(t);});}   /* v92 : le cadre prend la hauteur du texte déjà écrit */
 function percGrow(t){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px';const c=t.nextElementSibling;if(c&&c.classList.contains('pcnt'))c.textContent=t.value.length+' / '+PERC_MAX;}
+const rpeMot=r=>r!=null&&RPEL[r]?r+' · '+String(RPEL[r]).toLowerCase():'';
 function percField(v,onch){v=v||'';const rows=Math.max(4,Math.ceil(v.length/34)+v.split('\n').length-1);return '<textarea class="pta" rows="'+rows+'" maxlength="'+PERC_MAX+'" placeholder="Ex. : jambes lourdes au début, mieux en montée…" oninput="app.percGrow(this)" onchange="'+onch+'">'+esc(v)+'</textarea><div class="pcnt">'+String(v).length+' / '+PERC_MAX+'</div>';}
 function percBloc(r){const p=perceptionOf(r);
   if(PERC_EDIT===r.id)return '<div id="percEdit"><div class="lbl" style="margin-top:0"><span>Ce que tu as ressenti</span><small>facultatif</small></div>'+percField(p||'',"app.setPerc('"+r.id+"',this.value)")+'</div>';
@@ -1153,11 +1159,13 @@ function vEdit(){
   +(cf?'<div class="mini" style="margin-top:-4px">Toute la séance, échauffement compris, sans les longues pauses.</div>':'')
   +(cf?vEditCF(e):'')
   +(run?'<div class="g2">'+inp('dplus','D+ (m)','m')+inp('dminus','D− (m)','m')+'</div>':''))
-  +'<div class="lbl"><span>Effort ressenti</span><small>'+'environ 30 min après'+'</small></div>'+ch('rpe',[1,2,3,4,5,6,7,8,9,10],null,null,'scale r10')
-  +'<div class="rpe-anc">'+[1,2,3,4,5,6,7,8,9,10].map(i=>'<span>'+({1:'Très<br>facile',3:'Modéré',5:'Dur',7:'Très<br>dur',10:'Maximal'}[i]||'·')+'</span>').join('')+'</div><div class="rpe-now" id="rpeh">'+(e.rpe!=null?e.rpe+' · '+RPEL[e.rpe]:'<span style="color:var(--mut);font-weight:600">Toute la séance, pas ton moment le plus dur</span>')+'</div>'
+  +(conf?'':'<h3 class="bk">Ta perception</h3>')
+  /* v92 : « Ta perception » dans un cadre blanc (maquette screens_saisie3) ; effort sur 2 lignes de 5, le mot repère s'affiche au choix */
+  +'<div class="card pcd"><div class="lbl" style="margin-top:0"><span>Effort ressenti</span><small>toute la séance, 30 min après</small></div>'+ch('rpe',[1,2,3,4,5,6,7,8,9,10],null,null,'scale g5')
+  +'<div class="rpe-leg"><span>1 très facile</span><b id="rpeh">'+rpeMot(e.rpe)+'</b><span>10 maximal</span></div>'
   +(injOn()?'<div class="lbl"><span>Douleur pendant ou après</span></div>'+ch('heelPost',[0,1,2,3],HEEL,HEELC,'txt'):'')
   +'<div class="lbl"><span>Ce que tu as ressenti</span><small>facultatif</small></div>'+percField(conf&&e.note===e.nomMontre?'':e.note,"app.setE('note',this.value)")
-  +'<div class="mini" style="margin-top:6px">Si tu demandes l\'analyse, l\'IA confronte ce que tu as écrit aux données de ta sortie.</div>'
+  +'<div class="mini" style="margin-top:6px">Si tu demandes l\'analyse, l\'IA confronte ce que tu as écrit aux données de ta sortie.</div></div>'
   +(showNut?'<div class="lbl"><span>Nutrition</span><small>'+(nu?'ta cible : '+nu.perH+' g/h, soit '+nu.total+' g':'')+'</small></div>'
       +'<div class="nsw"><label><span><b>J\'ai suivi ma nutrition</b><small>sur cette séance</small></span><input type="checkbox" role="switch" '+(ncur!=='ns'?'checked':'')+' onchange="app.setNutri(this.checked?\'oui\':\'ns\')"><i></i></label>'
       +(ncur!=='ns'?'<div class="g2">'+inp('carbs','Glucides pris (g)','g')+inp('fluids','Boisson (ml)','ml')+'</div>'
@@ -3771,7 +3779,7 @@ const app=window.app={
   setE(k,v){if(v===''||v==null)E[k]=null;else if(['date','note','nutriNote','shoe','type','wodName','rx','scoreType','stSrc','stQual','stDom','stEcc','cfJ'].includes(k))E[k]=v;else E[k]=+v;
     if(k==='type'||k==='track'||k==='scoreType'||k==='cfJ'||k==='_lk'){openSheet(k==='type');return;}
     if(k==='wodName'){const wh=$('#wodhist');if(wh)wh.outerHTML=wodHistHTML(E);}
-    mark($('#sheet'),k,E[k]);const h=$('#rpeh');if(h&&k==='rpe')h.innerHTML=E.rpe!=null?E.rpe+' · '+RPEL[E.rpe]:'';const c=$('#calc');if(c)c.innerHTML=calcLine(E);},
+    mark($('#sheet'),k,E[k]);const h=$('#rpeh');if(h&&k==='rpe')h.innerHTML=rpeMot(E.rpe);const c=$('#calc');if(c)c.innerHTML=calcLine(E);},
   spOuvrir(){E._sp=1;openSheet(true);},
   spFermer(){delete E._sp;openSheet(true);},
   spChoix(k,grille){if(!SPORTS[k])return;if(sportOf(E)!==k){applySport(E,k);E.spMan=1;}delete E._sp;openSheet(!grille);},

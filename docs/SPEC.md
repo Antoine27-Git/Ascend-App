@@ -3819,4 +3819,6 @@ Lot « régularité ». Maquettes `docs/maquettes/screens_sport.py` (sp1 à sp3)
 7. **« Semaine chargée » abandonnée** (décision d'Antoine) : une séance manquée sans raison « fatigue » est déjà neutre (D-72) et la semaine
    suivante se cale sur ce qui a été couru ; le mode n'ajoutait qu'un message.
 8. **Cadre « Ce que tu as ressenti »** : 4 lignes au départ, il prend la hauteur du texte déjà écrit à l'ouverture.
+9. **« Ta perception » dans un cadre blanc** (maquette `screens_saisie3`, demande d'Antoine) : effort ressenti sur 2 lignes de 5 boutons
+   (au lieu de 10 cases grises), le mot repère s'affiche au choix (« 3 · modéré ») entre les deux bornes ; partout où l'effort est noté.
 **Tests.** `tests/ui/test_v92.py` (25 contrôles) ; v56, v85, v91 adaptés.
