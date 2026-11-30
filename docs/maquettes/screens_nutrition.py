@@ -1,0 +1,108 @@
+"""Lot nutrition (30/11/2026) : produits comptés, conseils vulgarisés, entraînement du ventre (D-104).
+python3 render.py screens_nutrition
+"""
+from screens_saisie3 import *
+import screens_bilan2 as B2
+
+B2.X = B2.X + r"""
+.prow{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.prow:first-child{border-top:0}
+.prow .tx{flex:1;min-width:0}.prow .tx b{display:block;font-size:15px}.prow .tx small{color:var(--mut);font-size:12.5px;font-weight:600}
+.prow .g{font-weight:800;font-size:15px;white-space:nowrap}.prow .g span{color:var(--mut);font-weight:600;font-size:12.5px}
+.prow .ed{color:var(--mintT);font-weight:700;font-size:13.5px}
+.ctr{display:flex;align-items:center;gap:8px}
+.ctr i{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:19px;background:#fff;box-shadow:inset 0 0 0 1.5px #dfe6e0;color:var(--ink)}
+.ctr i.p{background:var(--mintT);color:#fff;box-shadow:none}
+.ctr b{min-width:16px;text-align:center;font-size:17px}
+.tot{display:flex;align-items:baseline;justify-content:space-between;margin-top:10px;padding:12px 14px;border-radius:16px;background:#eefaf3}
+.tot b{font-size:22px;font-weight:800}.tot small{color:var(--mut);font-weight:600;font-size:12.5px}
+.bar{height:8px;border-radius:5px;background:#e3ebe5;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--mintT);border-radius:5px}
+.cs{display:flex;gap:11px;padding:11px 0;border-top:1px solid var(--line)}.cs:first-child{border-top:0}
+.cs .e{flex:none;width:30px;height:30px;border-radius:10px;background:#eefaf3;display:flex;align-items:center;justify-content:center;font-size:16px}
+.cs b{display:block;font-size:15px;margin-bottom:2px}.cs div{font-size:14px;line-height:1.45}.cs .m{color:var(--mut)}
+.vtr{display:inline-block;font:700 12px/1 Inter,sans-serif;color:#6a4fd0;background:#ece7fe;border-radius:7px;padding:5px 8px;margin:2px 0 6px}
+"""
+
+PROD = [('Compote', 'gourde de 90 g', 13, 0, 0), ('Pâte de fruits', 'à l\'unité', 10, 0, 0), ('Barre', 'barre de 40 g', 28, 6, 0),
+        ('Purée de patate douce', 'gourde de 100 g', 18, 2, 0), ('Boisson d\'effort', 'flasque', 35, 0, 500)]
+
+
+def compo(g, p, ml):
+    t = ['%d g glucides' % g]
+    if p: t.append('%d g protéines' % p)
+    if ml: t.append('%d ml' % ml)
+    return ' · '.join(t)
+
+
+def tiles(a, b, c):
+    return '<div class="tl" style="grid-template-columns:repeat(3,1fr)">' + ''.join('<div class="tc"><small>%s</small><b>%s</b><small>%s</small></div>' % x for x in (a, b, c)) + '</div>'
+
+
+def n1():
+    rows = ''.join('<div class="prow"><div class="tx"><b>%s</b><small>%s</small><small style="display:block;color:var(--ink)">%s</small></div><span class="ed">Modifier</span></div>' % (n, u, compo(g, p, ml)) for n, u, g, p, ml in PROD)
+    s = (head('Mes produits') + '<div class="mini" style="margin:-4px 4px 12px">Ce que tu emportes d\'habitude. Recopie l\'étiquette une seule fois ; après la sortie, tu n\'auras plus qu\'à compter.</div>'
+         + card(rows, 'p') + '<div class="btn sec" style="margin-top:12px">+ Ajouter un produit</div>')
+    return pg(sheet(s), ('1', 'Profil › Nutrition : tes produits, saisis une fois'), h=820)
+
+
+def champ(l, v, u, sub=''):
+    return '<div style="margin-top:12px"><div class="f" style="font-weight:700;font-size:14px;margin-bottom:6px">%s %s</div><div class="field" style="display:flex;background:#fff;border-radius:13px;box-shadow:inset 0 0 0 1.5px #dfe6e0;padding:12px 14px;font-size:16px;font-weight:700">%s<span class="mut" style="margin-left:auto;font-size:14px;color:var(--mut)">%s</span></div></div>' % (l, '<small style="color:var(--mut);font-weight:600">' + sub + '</small>' if sub else '', v, u)
+
+
+def n1b():
+    s = (head('Nouveau produit') + card(champ('Nom', 'Barre', '') + champ('Glucides', '28', 'g', '· ligne « glucides » de l\'étiquette')
+                                       + champ('Protéines', '6', 'g', '· facultatif') + champ('Volume', '', 'ml', '· seulement pour une boisson') + '<div style="height:12px"></div>', 'p')
+         + '<div class="mini" style="margin:10px 4px 0">Les glucides, ce sont les sucres et les féculents : c\'est le carburant de tes muscles quand tu cours longtemps.</div>')
+    return pg(sheet(s, '<div class="foot"><div class="btn pri">Enregistrer</div></div>'), ('1b', 'Ajouter un produit : 3 chiffres de l\'étiquette'), h=820)
+
+
+def n2():
+    nb = {'Compote': 2, 'Pâte de fruits': 1, 'Barre': 1, 'Purée de patate douce': 0, 'Boisson d\'effort': 2}
+    rows = ''.join('<div class="prow"><div class="tx"><b>%s</b><small>%s</small></div><div class="ctr"><i>−</i><b>%d</b><i class="p">+</i></div></div>' % (n, u, nb[n]) for n, u, g, p, ml in PROD)
+    s = (head('Valider ma séance') + '<div style="padding:0 4px">' + steps(2) + '</div>'
+         + '<div class="sec">Ce que tu as pris · 2 h 40</div>' + card(rows, 'p')
+         + tiles(('Glucides', '50 g/h', 'cible 41 g/h ✓'), ('Boisson', '1 L', '375 ml/h'), ('Protéines', '8 g', 'en tout'))
+         + '<div class="mini" style="margin:8px 4px 0">Cible atteinte : elle montera de 6 g/h la semaine prochaine si ton ventre a suivi.</div>'
+         + '<div class="lbl"><span>Ton ventre pendant la sortie</span></div><div class="chips"><span style="background:var(--mintT);color:#fff">Aucune gêne</span><span>Léger</span><span>Gênant</span><span>Arrêt</span></div>')
+    return pg(sheet(s, '<div class="foot"><div class="btn pri">Valider</div></div>'), ('2', 'Après la sortie : tu comptes, l\'appli calcule les 3'), h=1000)
+
+
+def conseil(e, t, txt):
+    return '<div class="cs"><span class="e">%s</span><div><b>%s</b>%s</div></div>' % (e, t, txt)
+
+
+def emporte(items, dur, calc):
+    li = ''.join('<div class="prow"><div class="tx"><b>%s</b></div><div class="g">%s</div></div>' % (n, q) for n, q in items)
+    return ('<div class="sec">À emporter · %s</div>' % dur + card(li, 'p') + calc)
+
+
+def n3():
+    calc = tiles(('Glucides', '45 g/h', 'cible 41 g/h'), ('Boisson', '500 ml/h', 'selon ta soif'), ('Protéines', '—', 'pas utile < 4 h'))
+    c = (conseil('⏱', 'Commence tôt, un peu à la fois', 'Dès la première demi-heure, toutes les 20 minutes, sans attendre d\'avoir faim.')
+         + conseil('💧', 'Bois quand tu as soif', 'Environ une flasque par heure, plus s\'il fait chaud. <span class="m">Pas besoin de pastilles de sel.</span>'))
+    s = (head('Sortie longue · dim. 6 déc.', '2 h 40 · 450 m D+')
+         + emporte([('Boisson d\'effort', '3 flasques'), ('Pâte de fruits', '3')], '2 h 40', calc)
+         + '<div class="sec">Comment</div>' + card(c, 'p'))
+    return pg(sheet(s), ('3', 'Fiche de séance : ce que tu emportes, le calcul en dessous'), h=900)
+
+
+def n3b():
+    calc = tiles(('Glucides', '65 g/h', 'cible 65 g/h'), ('Boisson', '500 ml/h', 'selon ta soif'), ('Protéines', '13 g', 'toutes les 2 h'))
+    c = (conseil('🍬', 'Mélange les sucres', 'Au-delà de 60 g de glucides par heure, ton ventre ne fait plus passer un seul type de sucre. Ta boisson d\'effort en mélange deux : garde-la.')
+         + conseil('🧀', 'Ajoute du salé', 'Toutes les 2 heures, quelque chose de salé avec un peu de protéines. <span class="m">Le sucré finit par écœurer.</span>'))
+    s = (head('Sortie longue · dim. 4 avril', '4 h 30 · 1400 m D+')
+         + emporte([('Boisson d\'effort', '5 flasques'), ('Barre', '3'), ('Purée de patate douce', '2')], '4 h 30', calc)
+         + '<div class="sec">Comment</div>' + card(c, 'p'))
+    return pg(sheet(s), ('3b', 'Plus tard : au-delà de 60 g/h et de 4 h'), h=900)
+
+
+def n4():
+    calc = tiles(('Glucides', '45 g/h', 'cible 47 g/h'), ('Boisson', '500 ml', 'selon ta soif'), ('Protéines', '—', ''))
+    s = (head('Endurance · mer. 3 mars', '1 h 05') + '<span class="vtr">Entraînement du ventre</span>'
+         + emporte([('Boisson d\'effort', '1 flasque'), ('Pâte de fruits', '1')], '1 h 05', calc)
+         + '<div class="sec">Pourquoi manger sur 1 h ?</div>'
+         + card(conseil('🎯', 'Pour habituer ton ventre', 'Pas pour l\'énergie : 1 h, tu tiendrais sans. Ton ventre apprend à digérer en courant, comme tes jambes, en répétant. Objectif : 60 g/h le 8 mai.'), 'p'))
+    return pg(sheet(s), ('4', '10 semaines avant le 50 km : « Entraînement du ventre »'), h=900)
+
+
+EXPORT = ['n1', 'n1b', 'n2', 'n3', 'n3b', 'n4']

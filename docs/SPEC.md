@@ -3506,7 +3506,7 @@ c. **Montée** = mètres montés par heure sur les seules montées (> +3 %), ram
 
 **Sources.** Wang et coll. 2023, PLOS ONE 18(5):e0282838 ; Bosquet et coll. 2007 (S-COU-006) ; Tanda et Knechtle 2015, PMC4425319 ; Koop, trainright.com/longest-run-ultramarathon-training/, /tapering-ultrarunning-prevent-taper-tantrum, /ultramarathon-training-time-required/.
 
-### D-104 — Entraînement du ventre : exposer plus souvent, dès 1 h (proposée le 14/11/2026 ; **reportée** : Antoine a remis la nutrition à plus tard le 14/11 ; pas codée ; à reprendre avant fin février 2027)
+### D-104 — Entraînement du ventre : exposer plus souvent, dès 1 h (proposée le 14/11/2026 ; **codée en v93** le 30/11/2026, sauf la consigne de l'assistant d'analyse, voir D-120)
 **Constat (revue du 14/11/2026, point 4).** L'app affiche déjà une cible de glucides dès qu'une course dure 1 h. Mais la progression (+6 g/h par semaine) ne compte que les sorties de 1 h 30 ou plus. Pour un coureur à 2 ou 3 courses par semaine, le ventre n'est donc « entraîné » qu'une fois par semaine, et la deuxième course ne compte pas.
 
 **Ce que disent les sources.**
@@ -3822,3 +3822,24 @@ Lot « régularité ». Maquettes `docs/maquettes/screens_sport.py` (sp1 à sp3)
 9. **« Ta perception » dans un cadre blanc** (maquette `screens_saisie3`, demande d'Antoine) : effort ressenti sur 2 lignes de 5 boutons
    (au lieu de 10 cases grises), le mot repère s'affiche au choix (« 3 · modéré ») entre les deux bornes ; partout où l'effort est noté.
 **Tests.** `tests/ui/test_v92.py` (25 contrôles) ; v56, v85, v91 adaptés.
+
+### D-120 — Nutrition : tes produits, la fiche « À emporter », des conseils simples (v93, 30/11/2026)
+Lot nutrition, après l'étude des sources (`claude/LOT-NUTRITION-preparation.md` dans le Projet). Maquettes `docs/maquettes/screens_nutrition.py` (n1 à n4).
+1. **Mes produits** (Profil › Nutrition) : nom, format, glucides (obligatoire), protéines et volume (facultatifs), recopiés une fois de
+   l'étiquette (`profile.produits`). Sodium et calories **écartés** : aucune décision n'en dépend (Hoffman 2015 : le sel pris n'est lié
+   ni aux crampes, ni aux nausées, ni à l'hyponatrémie ; les calories doublent les glucides).
+2. **Saisie par compteurs** : après une course d'1 h ou plus, un « − / + » par produit ; l'appli calcule glucides (g/h, comparés à la
+   cible), boisson (L, ml/h) et protéines. Enregistré : `prises` (détail), `carbs`, `fluids` (si une boisson est comptée), `prot`.
+   Sans produits, l'ancienne saisie en grammes reste, avec un renvoi vers Profil.
+3. **Fiche de séance « À emporter »** : la cible traduite avec tes produits (la boisson d'abord, environ une flasque par heure, puis le
+   produit solide qui complète au plus près ; au-delà de 4 h, la moitié du complément vient du produit le plus riche en protéines), l'eau
+   en plus pour atteindre le repère de boisson, puis le calcul des 3. **Conseils vulgarisés** : « Commence tôt, un peu à la fois » ;
+   « Bois quand tu as soif, pas besoin de pastilles de sel » ; « Mélange les sucres » au-delà de 60 g/h (étude : Jeukendrup 2010,
+   Rowlands 2015) ; « Ajoute du salé » au-delà de 4 h (ISSN 2019 : 5 à 10 g/h de protéines en ultra, avis d'experts).
+   Vocabulaire : « glucides » partout, expliqué une fois (« les sucres et les féculents »).
+4. **D-104 codée** : toute course nourrie d'1 h ou plus fait progresser la cible (un palier par semaine) ; dans les 70 jours avant une
+   course objectif (`goalDate` ou course de priorité A/B), les courses d'1 h ou plus autres que la sortie longue portent la mention
+   « Entraînement du ventre » et l'explication « pas pour l'énergie, pour habituer ton ventre ». **Reste à faire** : la consigne de
+   l'assistant d'analyse (fonction Supabase, à recoller par Antoine).
+5. **Bibliothèque** : deux fiches ajoutées (deux sucres ; le sel), la fiche « Le ventre s'entraîne aussi » mise à jour.
+**Tests.** `tests/ui/test_v93.py` (17 contrôles) ; v84 adapté (18 fiches).
