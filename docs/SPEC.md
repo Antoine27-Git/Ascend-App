@@ -3857,7 +3857,7 @@ Lot nutrition, après l'étude des sources (`claude/LOT-NUTRITION-preparation.md
    d'un produit non corrigé ; une ligne dans Profil (« Recopie l'étiquette de tes produits pour un suivi précis : c'est d'après eux que
    ta cible progresse ») ; une ligne grise « ≈ : valeur moyenne, à préciser dans Profil › Nutrition » sous le calcul de la fiche et dans
    « Réel / cible » quand un produit compté est une valeur moyenne. Pas d'encadré ni de couleur d'alerte.
-   **Une seule alerte**, à l'accueil, au même format que les autres : « Tes produits sont en valeurs moyennes », dès qu'une séance des
-   30 derniers jours a été comptée avec un produit à valeur moyenne ; boutons « Recopier mes étiquettes » (ouvre Profil › Nutrition) et
-   « Plus tard » (`profile.alAck.moy`) ; elle disparaît d'elle-même quand les produits comptés sont corrigés. Une liste vidée
+   **Alerte dans la saisie** (Antoine, 30/11 : pas sur l'accueil) : en bas du bloc « Réel / cible », un petit encart orange avec un
+   point d'exclamation, « Calcul approximatif », dès qu'un produit compté est une valeur moyenne ; il disparaît quand il n'y en a plus.
+   Sur la fiche de séance, seulement la ligne grise. Une liste vidée
    volontairement reste vide. L'ancienne saisie en grammes et le champ « Détail » disparaissent.

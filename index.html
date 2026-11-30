@@ -336,6 +336,8 @@ tr.cur td{font-weight:800}tr.fut td{color:#aab5ae}
 .ncs b{display:block;font-size:15px;margin-bottom:2px}.ncs b.in{display:inline;font-size:inherit}.ncs div{font-size:14px;line-height:1.45}.ncs .m{color:var(--mut)}
 .vtr{display:inline-block;font-weight:700;font-size:12.5px;color:#6a4fd0;background:#ece7fe;border-radius:7px;padding:5px 9px;margin:4px 0 10px}
 .pfm{padding:6px 0 12px}
+.moya{display:flex;gap:10px;align-items:flex-start;margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:#fff4e6;color:#8a3b0c;font-size:13px;line-height:1.4;font-weight:600}
+.moya span{flex:none;width:20px;height:20px;border-radius:50%;background:#ea7a1a;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:1px}.moya b{display:block;font-size:13.5px;color:#7a2e07}
 .calc{border-top:1px solid var(--line);margin-top:4px;padding-top:8px}.calc div{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:2px 0;color:var(--mut);font-weight:600}
 .calc div b{color:var(--ink);font-weight:700;text-align:right}.calc div small{font-size:12.5px;text-align:right;margin-left:auto}
 .psel select{width:100%;margin:10px 0 6px;padding:12px 14px;border-radius:13px;border:0;background:#fff;box-shadow:inset 0 0 0 1.5px #dfe6e0;font:inherit;font-weight:700;font-size:15px;color:var(--ink)}
@@ -1153,7 +1155,7 @@ function prisesHTML(e,nu){const L=prodsL(),h=(e.dur||0)/60,lp=e.plannedId&&findP
     +(nu?lig('Glucides',gh,nu.perH,' g/h',gh>=nu.perH*0.9)+barre(gh,nu.perH):'<div class="rl"><b>Glucides</b><span>'+c.g+' g</span></div>')
     +(c.boit?lig('Boisson',mlh,fl,' ml/h',mlh>=fl*0.9)+barre(mlh,fl)+'<div class="mini" style="margin:-2px 0 4px">Repère seulement : bois selon ta soif.</div>':'')
     +(e.dur>=240?lig('Protéines',c.p,Math.round(5*h),' g',c.p>=5*h*0.9)+barre(c.p,5*h):'<div class="rl"><b>Protéines</b><span>'+c.p+' g</span><small>· utile au-delà de 4 h</small></div>')
-    +(pris.some(x=>x.moy&&(e.prises||{})[x.id])?'<div class="mini" style="margin-top:6px">≈ : valeur moyenne, à préciser dans Profil › Nutrition.</div>':'')+'</div>';
+    +(pris.some(x=>x.moy&&(e.prises||{})[x.id])?'<div class="moya"><span>!</span><div><b>Calcul approximatif</b>Les produits marqués ≈ sont des valeurs moyennes : le calcul peut s\'écarter d\'un tiers, et ta cible progresse d\'après lui. Recopie tes étiquettes dans Profil › Nutrition.</div></div>':'')+'</div>';
   return h1;}
 function vSportChoix(e){
   return '<div class="row sbtw"><h3>Quel sport ?</h3><button class="btn x" onclick="app.spFermer()" aria-label="fermer">×</button></div>'
@@ -2257,14 +2259,7 @@ function refExpire(){const t=todayISO(),runs=S.sessions.filter(s=>isRun(s)&&s.du
 function grosseSemaine(){const t=todayISO(),m0=monday(t),runMin=(a,b)=>sum(S.sessions.filter(s=>isRun(s)&&s.date>=a&&s.date<b).map(s=>s.dur||0));
   const W=runMin(m0,addDays(t,1)),A=runMin(addDays(m0,-28),m0)/4,Pv=sum(allPlan().filter(p=>isRun(p)&&!p.ajout&&p.date>=m0&&p.date<addDays(m0,7)).map(p=>p.dur||0));
   if(A<30||W<=AL_GROS*A||W<=Pv)return null;return {k:'gros:'+m0,W,A};}
-/* v93 (D-120) : une seule alerte, à l'accueil, dès qu'une séance des 30 derniers jours a été comptée avec un produit à valeur moyenne ;
-   « Plus tard » la masque (profile.alAck.moy) ; elle disparaît d'elle-même quand les produits comptés sont corrigés */
-function moyAlerte(){if(!modOn('nutrition'))return '';const L=prodsL(),moy=new Set(L.filter(x=>x.moy).map(x=>x.id));if(!moy.size)return '';
-  const t=todayISO(),n=S.sessions.filter(s=>s.prises&&s.date>addDays(t,-30)&&Object.keys(s.prises).some(k=>s.prises[k]>0&&moy.has(k))).length;if(!n)return '';
-  return '<div class="card"><div class="vd"><span class="vdot" style="background:var(--sun)"></span><div style="flex:1;min-width:0"><div class="t">Tes produits sont en valeurs moyennes</div>'
-    +'<div class="x" style="margin-top:4px">Ta cible de glucides progresse d\'après ce que tu prends : avec des valeurs moyennes, le calcul peut s\'écarter d\'un tiers. Recopier tes étiquettes prend 2 minutes.</div>'
-    +'<div class="row" style="gap:8px;margin-top:12px"><button class="btn p" style="flex:1;font-size:14.5px;padding:11px 4px;white-space:nowrap" onclick="app.editSec(\'nutrition\')">Recopier mes étiquettes</button><button class="btn" style="font-size:14.5px;padding:11px 12px;white-space:nowrap" onclick="app.alOk(\'moy\')">Plus tard</button></div></div></div></div>';}
-function alertesInfoHTML(){if(!S.profile.onboarded||!S.profile.planStart)return '';const ack=S.profile.alAck||{};let h=ack.moy?'':moyAlerte();
+function alertesInfoHTML(){if(!S.profile.onboarded||!S.profile.planStart)return '';const ack=S.profile.alAck||{};let h='';
   const r=refExpire();if(r&&!ack[r.k])h+=alCarte(r.k,'Ta référence expire le '+fd(r.exp),'Ta sortie de '+hm(r.L.dur)+' du '+fd(r.L.date)+' ne comptera plus après cette date. Sans sortie longue d\'ici là, ta référence tombera à <b style="color:var(--ink)">'+hm(r.Y)+'</b> au lieu de '+hm(r.L.dur)+' : ta sortie longue du '+fd(r.nx.date)+' sera raccourcie (règle des 30 jours).');
   const g=grosseSemaine();if(g&&!ack[g.k])h+=alCarte(g.k,'Grosse semaine','<b style="color:var(--ink)">'+hm(g.W)+'</b> de course, +'+Math.round((g.W/g.A-1)*100)+' % par rapport à tes 4 dernières semaines ('+hm(g.A)+'). Garde la suite facile. Repère prudent, pas un seuil prouvé.');
   return h;}
