@@ -3849,3 +3849,11 @@ Lot nutrition, après l'étude des sources (`claude/LOT-NUTRITION-preparation.md
    « repère seulement » ; protéines ciblées à 5 g/h au-delà de 4 h seulement). Sur la fiche, le calcul tient en deux lignes dans la case
    « À emporter » : « 105 g, soit 39 g/h (ta cible) » et « À boire : 1,5 L + 0,6 L = 2,1 L, soit 800 ml/h, à ajuster selon ta soif ».
 **Tests.** `tests/ui/test_v93.py` (17 contrôles) ; v84 adapté (18 fiches).
+7. **Liste de base (30/11, demande d'Antoine : plus d'ancienne saisie en grammes)** : sans liste personnelle, Ascend part de 6 produits à
+   **valeur moyenne relevée sur des étiquettes du commerce** — boisson d'effort 500 ml 30 g (Hydrixir : 30 à 37 g), compote gourde 90 g
+   11 g (Pom'Potes : 10 à 13 g), pâte de fruits 25 g 20 g (Overstims, Decathlon : 19 à 21 g), barre 30 g (20 à 45 g), gel 25 g
+   (20 à 30 g), purée salée 90 g 25 g et 4 g de protéines (Naak : 26 g, 5 g). Chacun est marqué `moy` tant qu'il n'est pas corrigé.
+   **Importance des vraies valeurs** : encadré « Recopie tes vraies valeurs » dans Profil (la cible progresse d'après le réel ; une pâte
+   de fruits va de 8 à 21 g selon la marque, d'où une erreur possible d'un tiers) ; « ≈ » orange devant les grammes partout ailleurs ;
+   avertissement sous le calcul de la fiche et dans « Réel / cible » quand un produit compté est une valeur moyenne. Une liste vidée
+   volontairement reste vide. L'ancienne saisie en grammes et le champ « Détail » disparaissent.

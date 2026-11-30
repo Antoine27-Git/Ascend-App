@@ -25,7 +25,12 @@ with sync_playwright() as p:
     # 1. Profil › Nutrition : ajouter deux produits
     c,pg=ouvre(b,state(manques={}))
     pg.evaluate("app.editSec('nutrition')");pg.wait_for_timeout(500)
-    chk('Mes produits' in pg.locator('#sheet').inner_text(),'Profil › Nutrition : « Mes produits »')
+    t=pg.locator('#sheet').inner_text()
+    chk('Mes produits' in t and pg.locator('#sheet .spl .prow').count()==6,'Profil › Nutrition : liste de base de 6 produits')
+    chk('Recopie tes vraies valeurs' in t and 'faux d\'un tiers' in t and t.count('valeur moyenne · vérifie ton étiquette')==6,'importance des vraies valeurs expliquée ; chaque produit marqué « valeur moyenne »')
+    pg.locator('#sheet .prow',has_text='Compote').locator('button',has_text='Modifier').click();pg.wait_for_timeout(300)
+    pg.fill('#pf_g','13');pg.locator('#sheet button',has_text='Valider le produit').click();pg.wait_for_timeout(300)
+    chk(pg.locator('#sheet').inner_text().count('valeur moyenne · vérifie ton étiquette')==5,'compote corrigée : elle n\'est plus « valeur moyenne »')
     for n,u,g,pr,ml in [('Barre','barre de 40 g','28','6',''),('Boisson d\'effort','flasque','35','','500')]:
         pg.locator('#sheet button',has_text='Ajouter un produit').click();pg.wait_for_timeout(300)
         pg.fill('#pf_n',n);pg.fill('#pf_u',u);pg.fill('#pf_g',g);pg.fill('#pf_p',pr);pg.fill('#pf_ml',ml)
@@ -40,7 +45,7 @@ with sync_playwright() as p:
     pg.locator('#sheet button',has_text='Enregistrer').last.click();pg.wait_for_timeout(500)
     if pg.locator('#sheet button',has_text='Confirmer').count():pg.locator('#sheet button',has_text='Confirmer').click();pg.wait_for_timeout(400)
     P=pg.evaluate(ST+'.profile.produits')
-    chk(P and len(P)==2 and P[0]['g']==28 and P[0]['p']==6 and P[1]['ml']==500,'enregistrés dans le profil (%s)'%P)
+    chk(P and len(P)==8 and P[1]['g']==13 and not P[1].get('moy') and P[0].get('moy')==1 and P[6]['g']==28 and P[6]['p']==6 and P[7]['ml']==500,'enregistrés dans le profil : liste de base + 2 ajoutés')
     c.close()
     # 2. saisie par compteurs
     st=avec(state(manques={},extra_sessions=[{'id':'n1','date':'2026-11-28','type':'long','dur':160,'rpe':4}]),produits=PRODS,carbStart=35)
@@ -66,6 +71,12 @@ with sync_playwright() as p:
     pg.locator('#sheet button',has_text='Enregistrer').last.click();pg.wait_for_timeout(700)
     S=pg.evaluate(ST+'.sessions.find(s=>s.id==="n1")')
     chk(S['carbs']==121 and S['fluids']==1000 and S['prot']==6 and S['prises']['cp']==1,'enregistrée : 121 g, 1000 ml, 6 g, détail des produits')
+    c.close()
+    # 2b. sans liste personnelle : liste de base, avertissements
+    c,pg=ouvre(b,state(manques={},extra_sessions=[{'id':'n2','date':'2026-11-28','type':'long','dur':160,'rpe':4}]))
+    pg.evaluate("app.edit('n2')");pg.wait_for_timeout(500)
+    pg.select_option('#sheet .psel select','d_cp');pg.wait_for_timeout(300)
+    chk('Calcul approximatif (≈ : valeur moyenne)' in pg.locator('#sheet .rvc').inner_text(),'saisie : « Calcul approximatif » si un produit a une valeur moyenne')
     c.close()
     # 3. fiche « À emporter » (sortie longue de 2 h 40 prévue) ; 4. entraînement du ventre (endurance d'1 h 05, 9 semaines avant le 50 km)
     st=avec(state(manques={}),produits=PRODS,carbStart=41,races=[{'id':'r1','name':'50 km','date':'2027-01-31','dist':50,'dplus':1900,'prio':'A'}])

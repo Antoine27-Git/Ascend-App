@@ -336,6 +336,8 @@ tr.cur td{font-weight:800}tr.fut td{color:#aab5ae}
 .ncs b{display:block;font-size:15px;margin-bottom:2px}.ncs b.in{display:inline;font-size:inherit}.ncs div{font-size:14px;line-height:1.45}.ncs .m{color:var(--mut)}
 .vtr{display:inline-block;font-weight:700;font-size:12.5px;color:#6a4fd0;background:#ece7fe;border-radius:7px;padding:5px 9px;margin:4px 0 10px}
 .pfm{padding:6px 0 12px}
+.moy{color:#b45309;font-weight:700;font-size:12px}.moyw{margin:10px 0 2px;padding:10px 12px;border-radius:12px;background:#fff7ed;color:#9a3412;font-size:13px;line-height:1.4;font-weight:600}
+.moyb{margin:2px 0 10px;padding:12px 14px;border-radius:14px;background:#fff7ed;color:#7c2d12;font-size:13.5px;line-height:1.45}.moyb b{display:block;font-size:14.5px;margin-bottom:3px;color:#9a3412}
 .calc{border-top:1px solid var(--line);margin-top:4px;padding-top:8px}.calc div{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:2px 0;color:var(--mut);font-weight:600}
 .calc div b{color:var(--ink);font-weight:700;text-align:right}.calc div small{font-size:12.5px;text-align:right;margin-left:auto}
 .psel select{width:100%;margin:10px 0 6px;padding:12px 14px;border-radius:13px;border:0;background:#fff;box-shadow:inset 0 0 0 1.5px #dfe6e0;font:inherit;font-weight:700;font-size:15px;color:var(--ink)}
@@ -1152,7 +1154,8 @@ function prisesHTML(e,nu){const L=prodsL(),h=(e.dur||0)/60,lp=e.plannedId&&findP
   h1+='<div class="lbl"><span>Réel / cible de la séance</span></div><div class="card rvc">'
     +(nu?lig('Glucides',gh,nu.perH,' g/h',gh>=nu.perH*0.9)+barre(gh,nu.perH):'<div class="rl"><b>Glucides</b><span>'+c.g+' g</span></div>')
     +(c.boit?lig('Boisson',mlh,fl,' ml/h',mlh>=fl*0.9)+barre(mlh,fl)+'<div class="mini" style="margin:-2px 0 4px">Repère seulement : bois selon ta soif.</div>':'')
-    +(e.dur>=240?lig('Protéines',c.p,Math.round(5*h),' g',c.p>=5*h*0.9)+barre(c.p,5*h):'<div class="rl"><b>Protéines</b><span>'+c.p+' g</span><small>· utile au-delà de 4 h</small></div>')+'</div>';
+    +(e.dur>=240?lig('Protéines',c.p,Math.round(5*h),' g',c.p>=5*h*0.9)+barre(c.p,5*h):'<div class="rl"><b>Protéines</b><span>'+c.p+' g</span><small>· utile au-delà de 4 h</small></div>')
+    +(pris.some(x=>x.moy&&(e.prises||{})[x.id])?'<div class="moyw">Calcul approximatif (≈ : valeur moyenne). Ta cible progresse d\'après ce calcul : recopie tes étiquettes dans Profil › Nutrition.</div>':'')+'</div>';
   return h1;}
 function vSportChoix(e){
   return '<div class="row sbtw"><h3>Quel sport ?</h3><button class="btn x" onclick="app.spFermer()" aria-label="fermer">×</button></div>'
@@ -1202,9 +1205,9 @@ function vEdit(){
   +'<div class="mini" style="margin-top:6px">Si tu demandes l\'analyse, l\'IA confronte ce que tu as écrit aux données de ta sortie.</div></div>'
   +(showNut?'<div class="lbl"><span>Nutrition</span><small>'+(nu?'ta cible : '+nu.perH+' g/h, soit '+nu.total+' g':'')+'</small></div>'
       +'<div class="nsw"><label><span><b>J\'ai suivi ma nutrition</b><small>sur cette séance</small></span><input type="checkbox" role="switch" '+(ncur!=='ns'?'checked':'')+' onchange="app.setNutri(this.checked?\'oui\':\'ns\')"><i></i></label>'
-      +(ncur!=='ns'?(prodsL().length?prisesHTML(e,nu):'<div class="g2">'+inp('carbs','Glucides pris (g)','g')+inp('fluids','Boisson (ml)','ml')+'</div><div class="mini" style="margin-top:6px">Ajoute tes produits dans Profil › Nutrition : tu n\'auras plus qu\'à les compter.</div>')
+      +(ncur!=='ns'?prisesHTML(e,nu)
         +'<div class="lbl"><span>Ton ventre pendant la séance</span></div>'+ch('gi',[5,4,2,1],['Aucune','Légère','Gênante','Arrêt'],null,'txt row4')
-        +(prodsL().length?'':'<label class="f">Détail de ce que tu as pris</label><textarea rows="2" placeholder="ex. 2 compotes, 1 purée de patate douce, 1 gel à 1 h 20" onchange="app.setE(\'nutriNote\',this.value)">'+esc(e.nutriNote)+'</textarea>')
+        
         +'<div class="mini" style="margin-top:6px">0 g ou vide : ta cible ne progresse pas sur cette sortie.</div>'
        :'<div class="mini" style="margin-top:8px">Cette sortie ne compte pas dans la progression de ta cible.</div>')+'</div>'
     :'')
@@ -2340,7 +2343,15 @@ function nutriFor(ps){
 function ventreFenetre(d){const P=S.profile,obj=[P.goalDate].concat((P.races||[]).filter(r=>r.prio!=='C').map(r=>r.date)).filter(Boolean);
   return obj.some(o=>o>=d&&(parseISO(o)-parseISO(d))/864e5<=70);}
 /* v93 (D-120) : produits habituels (étiquette recopiée une fois) ; on compte les produits, l'appli calcule glucides, boisson, protéines */
-const prodsL=()=>(S.profile.produits||[]).filter(x=>x&&x.n);
+/* liste de base (30/11/2026) : valeurs moyennes relevées sur des étiquettes du commerce, marquées « moy » jusqu'à ce que tu les corriges.
+   Compote gourde 90 g : 10 à 13 g (Pom'Potes) ; pâte de fruits sport 25 g : 19 à 21 g (Overstims, Decathlon) ; gel : 20 à 30 g ;
+   barre : 20 à 45 g ; boisson d'effort 500 ml : 30 à 37 g (Hydrixir) ; purée salée 90 g : 26 g et 5 g de protéines (Naak) */
+const PROD_DEF=[{id:'d_bo',n:'Boisson d\'effort',u:'flasque',g:30,ml:500,moy:1},{id:'d_cp',n:'Compote',u:'gourde de 90 g',g:11,moy:1},
+  {id:'d_pf',n:'Pâte de fruits',u:'pâte de 25 g',g:20,moy:1},{id:'d_ba',n:'Barre énergétique',u:'barre',g:30,moy:1},
+  {id:'d_ge',n:'Gel',u:'gel',g:25,moy:1},{id:'d_pu',n:'Purée salée',u:'gourde de 90 g',g:25,p:4,moy:1}];
+const prodsDe=P=>(Array.isArray(P.produits)?P.produits:PROD_DEF).filter(x=>x&&x.n);   /* liste vidée volontairement : on la respecte */
+const prodsL=()=>prodsDe(S.profile);
+const MOY='<span class="moy">valeur moyenne · vérifie ton étiquette</span>';
 function prodLigne(x){return [x.g+' g glucides',x.p?x.p+' g protéines':'',x.ml?x.ml+' ml':''].filter(Boolean).join(' · ');}
 function prisesCalc(prises,L){let g=0,ml=0,p=0,n=0,boit=false;L.forEach(x=>{const k=(prises||{})[x.id]||0;if(!k)return;n+=k;g+=k*(x.g||0);p+=k*(x.p||0);if(x.ml){ml+=k*x.ml;boit=true;}});return {g,ml,p,n,boit};}
 function recalcPrises(e){const c=prisesCalc(e.prises,prodsL());e.carbs=c.g;e.prot=c.p||null;if(c.boit)e.fluids=c.ml;}
@@ -2354,7 +2365,7 @@ function planPrises(perH,dur,L){const h=dur/60,T=perH*h,out={};
     if(pr&&so.length>1){const n1=Math.max(1,Math.round(reste/2/pr.g));out[pr.id]=n1;const b=meilleur(reste-n1*pr.g,so.filter(x=>x!==pr));if(b&&reste-n1*pr.g>=5)out[b.x.id]=b.n;}
     else{const b=meilleur(reste,so);out[b.x.id]=b.n;}}
   return {items:L.filter(x=>out[x.id]).map(x=>[x,out[x.id]]),c:prisesCalc(out,L)};}
-const prodSub=x=>[x.u?esc(x.u):'',x.ml&&!/\d\s*ml/i.test(x.u||'')?x.ml+' ml':'',x.g+' g'+(x.p?' · '+x.p+' g protéines':'')].filter(Boolean).join(' · ');
+const prodSub=x=>[x.u?esc(x.u):'',x.ml&&!/\d\s*ml/i.test(x.u||'')?x.ml+' ml':'',(x.moy?'<span class="moy">≈ '+x.g+' g</span>':x.g+' g')+(x.p?' · '+x.p+' g protéines':'')].filter(Boolean).join(' · ');   /* ≈ en orange : valeur moyenne, expliquée une fois sous le calcul */
 const nUnit=(x,n)=>x.ml&&/flasque/i.test((x.u||'')+x.n)?n+' flasque'+(n>1?'s':''):String(n);
 function nutTiles(a){return '<div class="ntl">'+a.map(x=>'<div><small>'+x[0]+'</small><b>'+x[1]+'</b><small>'+(x[2]||'')+'</small></div>').join('')+'</div>';}
 function nutConseil(ic,t,txt){return '<div class="ncs"><span class="ic nut">'+mi(ic)+'</span><div><b>'+t+'</b>'+txt+'</div></div>';}
@@ -2367,7 +2378,8 @@ function nutriCarte(ps,nu){const L=prodsL(),h=ps.dur/60,dt=durTxt(ps.dur);let x=
       +(eau?'<div class="prow"><div class="tx"><b>Eau</b><small>'+(c.ml?'en plus des flasques':'selon ta soif')+'</small></div><b>≈ '+L1(eauL)+'</b></div>':'')
       +'<div class="calc"><div><span>Glucides</span><b>'+c.g+' g, soit '+gh+' g/h'+(Math.abs(gh-nu.perH)<=3?' (ta cible)':' (cible '+nu.perH+')')+'</b></div>'
       +(tot?'<div><span>À boire</span><b>'+(c.ml&&eau?L1(c.ml/1000)+' + '+L1(eauL)+' = ':'')+L1(tot)+'</b></div><div><span></span><small>soit '+Math.round((eau?nu.fluid:c.ml)/h/50)*50+' ml/h, à ajuster selon ta soif</small></div>':'')
-      +(ps.dur>=240&&c.p?'<div><span>Protéines</span><b>'+c.p+' g sur la séance</b></div>':'')+'</div></div>';}
+      +(ps.dur>=240&&c.p?'<div><span>Protéines</span><b>'+c.p+' g sur la séance</b></div>':'')+'</div>'
+      +(pl.items.some(([p])=>p.moy)?'<div class="moyw">≈ : valeur moyenne. Le calcul peut être faux d\'un tiers : recopie tes étiquettes dans Profil › Nutrition.</div>':'')+'</div>';}
   else x+='<div class="card nutc"><h2>Manger et boire</h2><b style="font-size:15.5px">'+nu.perH+' g de glucides par heure</b><div class="mini" style="margin-top:2px">≈ '+nu.total+' g sur la séance. Ajoute tes produits dans Profil › Nutrition : Ascend te dira quoi emporter (compotes, barres, flasques…).</div></div>';
   let c=nu.ventre?nutConseil('nutrition','Pourquoi manger sur '+dt+' ?','Pas pour l\'énergie : tu tiendrais sans. C\'est pour <b class="in">habituer ton ventre</b> avant ta course. Comme tes jambes, il s\'entraîne en répétant.')
     :nutConseil('timer','Commence tôt, un peu à la fois','Dès la première demi-heure, toutes les 20 minutes, sans attendre d\'avoir faim.');
@@ -3046,10 +3058,11 @@ function vRecapButtons(){
 }
 /* v93 (D-120) : Profil › Nutrition › Mes produits (maquette screens_nutrition n1, n1b) */
 let PROD_ED=null,PROD_ERR='';
-function vProduits(P){const L=(P.produits||[]);
+function vProduits(P){const L=prodsDe(P),nm=L.filter(x=>x.moy).length;
   return '<div class="lbl"><span>Mes produits</span><small>étiquette recopiée une fois</small></div>'
-    +'<div class="card spl">'+L.map(x=>PROD_ED===x.id?prodForm(x):'<div class="prow"><div class="tx"><b>'+esc(x.n)+'</b>'+(x.u?'<small>'+esc(x.u)+'</small>':'')+'<small class="c">'+prodLigne(x)+'</small></div><button class="lk" onclick="app.prodEd(\''+x.id+'\')">Modifier</button></div>').join('')
-    +(PROD_ED==='new'?prodForm({id:'new'}):'')+(!L.length&&PROD_ED!=='new'?'<div class="mini" style="padding:12px 0">Ajoute ce que tu emportes d\'habitude : compote, barre, flasque de boisson…</div>':'')+'</div>'
+    +(nm?'<div class="moyb"><b>Recopie tes vraies valeurs</b>Ascend fait monter ta cible d\'après ce que tu as réellement pris. Or une pâte de fruits contient de 8 à 21 g de glucides selon la marque : avec une valeur moyenne, ton suivi peut être faux d\'un tiers. Touche « Modifier » et recopie l\'étiquette de ce que tu emportes vraiment'+(nm<L.length?'':' ; supprime ce que tu ne prends jamais')+'.</div>':'')
+    +'<div class="card spl">'+L.map(x=>PROD_ED===x.id?prodForm(x):'<div class="prow"><div class="tx"><b>'+esc(x.n)+'</b>'+(x.u?'<small>'+esc(x.u)+'</small>':'')+'<small class="c">'+prodLigne(x)+'</small>'+(x.moy?'<small>'+MOY+'</small>':'')+'</div><button class="lk" onclick="app.prodEd(\''+x.id+'\')">Modifier</button></div>').join('')
+    +(PROD_ED==='new'?prodForm({id:'new'}):'')+'</div>'
     +(PROD_ED?'':'<button class="btn full" style="margin-top:10px" onclick="app.prodEd(\'new\')">+ Ajouter un produit</button>')
     +'<div class="mini" style="margin-top:8px">Les glucides, ce sont les sucres et les féculents : le carburant de tes muscles quand tu cours longtemps. Recopie la ligne « glucides » de l\'étiquette, pour une unité.</div>';}
 function prodForm(x,okJs,noJs){const f=(k,l,sub,num,ph)=>'<label class="f">'+l+(sub?' <small>'+sub+'</small>':'')+'</label><input id="pf_'+k+'"'+(num?' type="number" inputmode="decimal"':'')+(ph?' placeholder="'+ph+'"':'')+' value="'+esc(x[k]==null?'':x[k])+'">';
@@ -3888,7 +3901,7 @@ const app=window.app={
   prise(id,d){E.prises=Object.assign({},E.prises);E.prises[id]=Math.max(0,(E.prises[id]||0)+d);E._vis=Object.assign({},E._vis,{[id]:1});recalcPrises(E);openSheet();},
   priseAjout(id){if(!id)return;if(id==='_new'){E._np=1;PROD_ERR='';openSheet();return;}app.prise(id,1);},
   prodNpFermer(){delete E._np;openSheet();},
-  prodOkSaisie(){const o=prodLu('new');if(!o){openSheet();return;}S.profile.produits=(S.profile.produits||[]).concat([o]);save();delete E._np;app.prise(o.id,1);},
+  prodOkSaisie(){const o=prodLu('new');if(!o){openSheet();return;}S.profile.produits=prodsL().concat([o]);save();delete E._np;app.prise(o.id,1);},
   spOuvrir(){E._sp=1;openSheet(true);},
   spFermer(){delete E._sp;openSheet(true);},
   spChoix(k,grille){if(!SPORTS[k])return;if(sportOf(E)!==k){applySport(E,k);E.spMan=1;}delete E._sp;openSheet(!grille);},
@@ -4100,9 +4113,9 @@ const app=window.app={
   toggleCf(d){orgTouch();const D=DAYS();D.cf=D.cf||[];const i=D.cf.indexOf(d);if(i<0)D.cf.push(d);else D.cf.splice(i,1);D.cf.sort();commitP();},
   prodEd(id){PROD_ED=id;PROD_ERR='';openProfSheet();},
   prodOk(id){const o=prodLu(id);if(!o){openProfSheet();return;}
-    const P=PR();P.produits=(P.produits||[]).slice();
+    const P=PR();P.produits=prodsDe(P).slice();
     const i=P.produits.findIndex(x=>x.id===id);if(i>=0)P.produits[i]=o;else P.produits.push(o);PROD_ED=null;PROD_ERR='';commitP();},
-  prodDel(id){const P=PR();P.produits=(P.produits||[]).filter(x=>x.id!==id);PROD_ED=null;commitP();},
+  prodDel(id){const P=PR();P.produits=prodsDe(P).filter(x=>x.id!==id);PROD_ED=null;commitP();},
   setNutriTier(v){PR().nutriTier=v;PR().carbStart={none:15,mid:35,high:55}[v];commitP();},
   setFluidTier(v){PR().fluidTier=v;PR().fluidTarget={low:400,mid:600,high:800}[v];commitP();},
   ajOuvrir(){AJ={k:null,d:null};openAjout();},
