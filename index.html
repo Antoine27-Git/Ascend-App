@@ -2257,7 +2257,14 @@ function refExpire(){const t=todayISO(),runs=S.sessions.filter(s=>isRun(s)&&s.du
 function grosseSemaine(){const t=todayISO(),m0=monday(t),runMin=(a,b)=>sum(S.sessions.filter(s=>isRun(s)&&s.date>=a&&s.date<b).map(s=>s.dur||0));
   const W=runMin(m0,addDays(t,1)),A=runMin(addDays(m0,-28),m0)/4,Pv=sum(allPlan().filter(p=>isRun(p)&&!p.ajout&&p.date>=m0&&p.date<addDays(m0,7)).map(p=>p.dur||0));
   if(A<30||W<=AL_GROS*A||W<=Pv)return null;return {k:'gros:'+m0,W,A};}
-function alertesInfoHTML(){if(!S.profile.onboarded||!S.profile.planStart)return '';const ack=S.profile.alAck||{};let h='';
+/* v93 (D-120) : une seule alerte, à l'accueil, dès qu'une séance des 30 derniers jours a été comptée avec un produit à valeur moyenne ;
+   « Plus tard » la masque (profile.alAck.moy) ; elle disparaît d'elle-même quand les produits comptés sont corrigés */
+function moyAlerte(){if(!modOn('nutrition'))return '';const L=prodsL(),moy=new Set(L.filter(x=>x.moy).map(x=>x.id));if(!moy.size)return '';
+  const t=todayISO(),n=S.sessions.filter(s=>s.prises&&s.date>addDays(t,-30)&&Object.keys(s.prises).some(k=>s.prises[k]>0&&moy.has(k))).length;if(!n)return '';
+  return '<div class="card"><div class="vd"><span class="vdot" style="background:var(--sun)"></span><div style="flex:1;min-width:0"><div class="t">Tes produits sont en valeurs moyennes</div>'
+    +'<div class="x" style="margin-top:4px">Ta cible de glucides progresse d\'après ce que tu prends : avec des valeurs moyennes, le calcul peut s\'écarter d\'un tiers. Recopier tes étiquettes prend 2 minutes.</div>'
+    +'<div class="row" style="gap:8px;margin-top:12px"><button class="btn p" style="flex:1;font-size:14.5px;padding:11px 4px;white-space:nowrap" onclick="app.editSec(\'nutrition\')">Recopier mes étiquettes</button><button class="btn" style="font-size:14.5px;padding:11px 12px;white-space:nowrap" onclick="app.alOk(\'moy\')">Plus tard</button></div></div></div></div>';}
+function alertesInfoHTML(){if(!S.profile.onboarded||!S.profile.planStart)return '';const ack=S.profile.alAck||{};let h=ack.moy?'':moyAlerte();
   const r=refExpire();if(r&&!ack[r.k])h+=alCarte(r.k,'Ta référence expire le '+fd(r.exp),'Ta sortie de '+hm(r.L.dur)+' du '+fd(r.L.date)+' ne comptera plus après cette date. Sans sortie longue d\'ici là, ta référence tombera à <b style="color:var(--ink)">'+hm(r.Y)+'</b> au lieu de '+hm(r.L.dur)+' : ta sortie longue du '+fd(r.nx.date)+' sera raccourcie (règle des 30 jours).');
   const g=grosseSemaine();if(g&&!ack[g.k])h+=alCarte(g.k,'Grosse semaine','<b style="color:var(--ink)">'+hm(g.W)+'</b> de course, +'+Math.round((g.W/g.A-1)*100)+' % par rapport à tes 4 dernières semaines ('+hm(g.A)+'). Garde la suite facile. Repère prudent, pas un seuil prouvé.');
   return h;}
