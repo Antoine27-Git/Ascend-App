@@ -3506,7 +3506,7 @@ c. **Montée** = mètres montés par heure sur les seules montées (> +3 %), ram
 
 **Sources.** Wang et coll. 2023, PLOS ONE 18(5):e0282838 ; Bosquet et coll. 2007 (S-COU-006) ; Tanda et Knechtle 2015, PMC4425319 ; Koop, trainright.com/longest-run-ultramarathon-training/, /tapering-ultrarunning-prevent-taper-tantrum, /ultramarathon-training-time-required/.
 
-### D-104 — Entraînement du ventre : exposer plus souvent, dès 1 h (proposée le 14/11/2026 ; **reportée** : Antoine a remis la nutrition à plus tard le 14/11 ; pas codée ; à reprendre avant fin février 2027)
+### D-104 — Entraînement du ventre : exposer plus souvent, dès 1 h (proposée le 14/11/2026 ; **codée en v93** le 30/11/2026, sauf la consigne de l'assistant d'analyse, voir D-120)
 **Constat (revue du 14/11/2026, point 4).** L'app affiche déjà une cible de glucides dès qu'une course dure 1 h. Mais la progression (+6 g/h par semaine) ne compte que les sorties de 1 h 30 ou plus. Pour un coureur à 2 ou 3 courses par semaine, le ventre n'est donc « entraîné » qu'une fois par semaine, et la deuxième course ne compte pas.
 
 **Ce que disent les sources.**
@@ -3822,3 +3822,42 @@ Lot « régularité ». Maquettes `docs/maquettes/screens_sport.py` (sp1 à sp3)
 9. **« Ta perception » dans un cadre blanc** (maquette `screens_saisie3`, demande d'Antoine) : effort ressenti sur 2 lignes de 5 boutons
    (au lieu de 10 cases grises), le mot repère s'affiche au choix (« 3 · modéré ») entre les deux bornes ; partout où l'effort est noté.
 **Tests.** `tests/ui/test_v92.py` (25 contrôles) ; v56, v85, v91 adaptés.
+
+### D-120 — Nutrition : tes produits, la fiche « À emporter », des conseils simples (v93, 30/11/2026)
+Lot nutrition, après l'étude des sources (`claude/LOT-NUTRITION-preparation.md` dans le Projet). Maquettes `docs/maquettes/screens_nutrition.py` (n1 à n4).
+1. **Mes produits** (Profil › Nutrition) : nom, format, glucides (obligatoire), protéines et volume (facultatifs), recopiés une fois de
+   l'étiquette (`profile.produits`). Sodium et calories **écartés** : aucune décision n'en dépend (Hoffman 2015 : le sel pris n'est lié
+   ni aux crampes, ni aux nausées, ni à l'hyponatrémie ; les calories doublent les glucides).
+2. **Saisie par compteurs** : après une course d'1 h ou plus, un « − / + » par produit ; l'appli calcule glucides (g/h, comparés à la
+   cible), boisson (L, ml/h) et protéines. Enregistré : `prises` (détail), `carbs`, `fluids` (si une boisson est comptée), `prot`.
+   Sans produits, l'ancienne saisie en grammes reste, avec un renvoi vers Profil.
+3. **Fiche de séance « À emporter »** : la cible traduite avec tes produits (la boisson d'abord, environ une flasque par heure, puis le
+   produit solide qui complète au plus près ; au-delà de 4 h, la moitié du complément vient du produit le plus riche en protéines), l'eau
+   en plus pour atteindre le repère de boisson, puis le calcul des 3. **Conseils vulgarisés** : « Commence tôt, un peu à la fois » ;
+   « Bois quand tu as soif, pas besoin de pastilles de sel » ; « Mélange les sucres » au-delà de 60 g/h (étude : Jeukendrup 2010,
+   Rowlands 2015) ; « Ajoute du salé » au-delà de 4 h (ISSN 2019 : 5 à 10 g/h de protéines en ultra, avis d'experts).
+   Vocabulaire : « glucides » partout, expliqué une fois (« les sucres et les féculents »).
+4. **D-104 codée** : toute course nourrie d'1 h ou plus fait progresser la cible (un palier par semaine) ; dans les 70 jours avant une
+   course objectif (`goalDate` ou course de priorité A/B), les courses d'1 h ou plus autres que la sortie longue portent la mention
+   « Entraînement du ventre » et l'explication « pas pour l'énergie, pour habituer ton ventre ». **Reste à faire** : la consigne de
+   l'assistant d'analyse (fonction Supabase, à recoller par Antoine).
+5. **Bibliothèque** : deux fiches ajoutées (deux sucres ; le sel), la fiche « Le ventre s'entraîne aussi » mise à jour.
+6. **Retours d'Antoine (30/11, maquettes n2c, n2d, n3c)** : la saisie ne montre que les produits pris ; « + Ajouter un produit » est une
+   liste déroulante de tes produits, avec « Nouveau produit… » (créé dans ton profil sans quitter la saisie) — chaque barre est un produit
+   à part, avec ses propres chiffres. Une séance prévue est **préremplie** avec « À emporter » (« corrige ce qui a changé »). Les totaux
+   deviennent un bloc « Réel / cible de la séance » (valeur, cible, barre verte si atteint à 90 %, orange sinon ; la boisson reste
+   « repère seulement » ; protéines ciblées à 5 g/h au-delà de 4 h seulement). Sur la fiche, le calcul tient en deux lignes dans la case
+   « À emporter » : « 105 g, soit 39 g/h (ta cible) » et « À boire : 1,5 L + 0,6 L = 2,1 L, soit 800 ml/h, à ajuster selon ta soif ».
+**Tests.** `tests/ui/test_v93.py` (17 contrôles) ; v84 adapté (18 fiches).
+7. **Liste de base (30/11, demande d'Antoine : plus d'ancienne saisie en grammes)** : sans liste personnelle, Ascend part de 6 produits à
+   **valeur moyenne relevée sur des étiquettes du commerce** — boisson d'effort 500 ml 30 g (Hydrixir : 30 à 37 g), compote gourde 90 g
+   11 g (Pom'Potes : 10 à 13 g), pâte de fruits 25 g 20 g (Overstims, Decathlon : 19 à 21 g), barre 30 g (20 à 45 g), gel 25 g
+   (20 à 30 g), purée salée 90 g 25 g et 4 g de protéines (Naak : 26 g, 5 g). Chacun est marqué `moy` tant qu'il n'est pas corrigé.
+   **Importance des vraies valeurs, dite sans insister** (Antoine, 30/11 : « sois plus équilibré ») : « ≈ » gris devant les grammes
+   d'un produit non corrigé ; une ligne dans Profil (« Recopie l'étiquette de tes produits pour un suivi précis : c'est d'après eux que
+   ta cible progresse ») ; une ligne grise « ≈ : valeur moyenne, à préciser dans Profil › Nutrition » sous le calcul de la fiche et dans
+   « Réel / cible » quand un produit compté est une valeur moyenne. Pas d'encadré ni de couleur d'alerte.
+   **Alerte dans la saisie** (Antoine, 30/11 : pas sur l'accueil) : en bas du bloc « Réel / cible », un petit encart orange avec un
+   point d'exclamation, « Calcul approximatif », dès qu'un produit compté est une valeur moyenne ; il disparaît quand il n'y en a plus.
+   Sur la fiche de séance, seulement la ligne grise. Une liste vidée
+   volontairement reste vide. L'ancienne saisie en grammes et le champ « Détail » disparaissent.
