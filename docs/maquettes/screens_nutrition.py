@@ -106,3 +106,59 @@ def n4():
 
 
 EXPORT = ['n1', 'n1b', 'n2', 'n3', 'n3b', 'n4']
+
+
+# --- 30/11 après-midi : réel contre cible, totaux discrets, produits ajoutés depuis une liste ---
+B2.X = B2.X + r"""
+.rvc{padding:4px 0}.rvc .l{display:flex;align-items:baseline;gap:8px;padding:10px 0 4px}.rvc .l b{font-size:14.5px;min-width:84px}
+.rvc .l span{margin-left:auto;font-size:14px;font-weight:700}.rvc .l span small{color:var(--mut);font-weight:600}
+.rvc .bar{margin:0 0 6px}.rvc .ok{color:var(--mintT)}.rvc .ko{color:#c2410c}
+.sel{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:13px;background:#fff;box-shadow:inset 0 0 0 1.5px #dfe6e0;font-weight:700;font-size:15px;margin-top:10px}
+.sel span{color:var(--mut)}
+.dd{margin-top:6px;border-radius:14px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.12);overflow:hidden}
+.dd div{padding:12px 14px;border-top:1px solid var(--line);font-size:15px;font-weight:600}.dd div:first-child{border-top:0}.dd small{display:block;color:var(--mut);font-size:12.5px}
+.calc{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.calc div{display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0;color:var(--mut);font-weight:600}.calc div b{color:var(--ink);font-weight:700}
+"""
+
+
+def ligne_rvc(n, reel, cible, pct, cls, note=''):
+    return ('<div class="l"><b>%s</b><span class="%s">%s</span><span style="margin-left:0"><small>&nbsp;/ %s</small></span></div>' % (n, cls, reel, cible)
+            + '<div class="bar"><i style="width:%d%%;%s"></i></div>' % (min(pct, 100), '' if cls == 'ok' else 'background:#f59e0b') + ('<div class="mini" style="margin:-2px 0 4px">%s</div>' % note if note else ''))
+
+
+def n2c():
+    rows = ''.join('<div class="prow"><div class="tx"><b>%s</b><small>%s</small></div><div class="ctr"><i>−</i><b>%d</b><i class="p">+</i></div></div>' % (n, d, k)
+                   for n, d, k in [('Boisson d\'effort', 'flasque · 35 g', 3), ('Pâte de fruits', '10 g', 1), ('Barre Clif', '45 g · 9 g protéines', 1)])
+    rvc = ('<div class="rvc">' + ligne_rvc('Glucides', '49 g/h', '47 cible', 100, 'ok') + ligne_rvc('Boisson', '560 ml/h', '800 cible', 70, 'ko', 'Repère seulement : bois selon ta soif.')
+           + '<div class="l"><b>Protéines</b><span>9 g</span><span style="margin-left:0"><small>&nbsp;· utile au-delà de 4 h</small></span></div>' + '</div>')
+    s = (head('Valider ma séance') + '<div style="padding:0 4px">' + steps(2) + '</div>'
+         + '<div class="sec">Ce que tu as pris · 2 h 40</div>'
+         + card('<div class="mini" style="margin-bottom:4px">Prérempli avec ce qui était prévu : corrige ce qui a changé.</div>' + rows
+                + '<div class="sel">+ Ajouter un produit<span>▾</span></div>', 'p')
+         + '<div class="sec">Réel / cible de la séance</div>' + card(rvc, 'p'))
+    return pg(sheet(s, '<div class="foot"><div class="btn pri">Valider</div></div>'), ('2c', 'Saisie : prérempli avec le prévu, réel contre cible'), h=1000)
+
+
+def n2d():
+    dd = ('<div class="dd"><div>Compote<small>13 g</small></div><div>Barre Clif<small>45 g · 9 g protéines</small></div><div>Barre Overstim<small>25 g · 3 g protéines</small></div>'
+          '<div>Purée de patate douce<small>18 g · 2 g protéines</small></div><div style="color:var(--mintT)">+ Nouveau produit…</div></div>')
+    s = (head('Valider ma séance') + '<div class="sec">Ce que tu as pris · 2 h 40</div>'
+         + card('<div class="prow"><div class="tx"><b>Boisson d\'effort</b><small>flasque · 35 g</small></div><div class="ctr"><i>−</i><b>3</b><i class="p">+</i></div></div>'
+                + '<div class="sel" style="box-shadow:inset 0 0 0 2px var(--mintT)">+ Ajouter un produit<span>▴</span></div>' + dd, 'p'))
+    return pg(sheet(s), ('2d', '« Ajouter un produit » : la liste de tes produits'), h=760)
+
+
+def n3c():
+    items = ''.join('<div class="prow"><div class="tx"><b>%s</b><small>%s</small></div><div class="g">%s</div></div>' % x
+                    for x in [('Boisson d\'effort', 'flasque de 500 ml · 35 g', '3 flasques'), ('Pâte de fruits', '10 g', '2'), ('Eau', 'en plus des flasques', '≈ 0,6 L')])
+    calc = ('<div class="calc"><div><span>Glucides</span><b>125 g, soit 47 g/h (ta cible)</b></div>'
+            '<div><span>À boire</span><b>1,5 L + 0,6 L = 2,1 L</b></div><div><span></span><b style="font-weight:600;color:var(--mut)">soit 800 ml/h, à ajuster selon ta soif</b></div></div>')
+    c = (conseil('⏱', 'Commence tôt, un peu à la fois', 'Dès la première demi-heure, toutes les 20 minutes, sans attendre d\'avoir faim.')
+         + conseil('💧', 'Bois quand tu as soif', 'Pas besoin de pastilles de sel.'))
+    s = (head('Sortie longue · dim. 6 déc.', '2 h 40 · 450 m D+') + '<div class="sec">À emporter</div>' + card(items + calc, 'p')
+         + '<div class="sec">Comment</div>' + card(c, 'p'))
+    return pg(sheet(s), ('3c', 'Fiche : le calcul en petit, dans la même case'), h=820)
+
+
+EXPORT = ['n2c', 'n2d', 'n3c']

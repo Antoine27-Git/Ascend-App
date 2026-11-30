@@ -336,6 +336,11 @@ tr.cur td{font-weight:800}tr.fut td{color:#aab5ae}
 .ncs b{display:block;font-size:15px;margin-bottom:2px}.ncs b.in{display:inline;font-size:inherit}.ncs div{font-size:14px;line-height:1.45}.ncs .m{color:var(--mut)}
 .vtr{display:inline-block;font-weight:700;font-size:12.5px;color:#6a4fd0;background:#ece7fe;border-radius:7px;padding:5px 9px;margin:4px 0 10px}
 .pfm{padding:6px 0 12px}
+.calc{border-top:1px solid var(--line);margin-top:4px;padding-top:8px}.calc div{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:2px 0;color:var(--mut);font-weight:600}
+.calc div b{color:var(--ink);font-weight:700;text-align:right}.calc div small{font-size:12.5px;text-align:right;margin-left:auto}
+.psel select{width:100%;margin:10px 0 6px;padding:12px 14px;border-radius:13px;border:0;background:#fff;box-shadow:inset 0 0 0 1.5px #dfe6e0;font:inherit;font-weight:700;font-size:15px;color:var(--ink)}
+.rvc{padding:6px 16px 10px}.rl{display:flex;align-items:baseline;gap:6px;padding:10px 0 5px}.rl b{font-size:14.5px;flex:1}.rl span{font-weight:800;font-size:15px}.rl span.ok{color:var(--mintT)}.rl span.ko{color:#c2410c}
+.rl small{color:var(--mut);font-weight:600;font-size:12.5px}.rbar{height:8px;border-radius:5px;background:#e3ebe5;overflow:hidden;margin-bottom:4px}.rbar i{display:block;height:100%;background:var(--mintT);border-radius:5px}.rbar i.o{background:#f59e0b}
 .wok .wi{flex:none;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center}.wok .wi svg{width:21px;height:21px}
 .spl{padding:4px 14px}.sopt{display:flex;align-items:center;gap:12px;width:100%;padding:11px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit}
 .sopt:first-child{border-top:0}.sopt .wi{width:40px;height:40px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center}.sopt .wi svg{width:20px;height:20px}
@@ -1132,10 +1137,23 @@ function numsMini(date){
 }
 /* v92 (D-119) : choix du sport (maquette screens_sport sp2) ; le choix fait à la main l'emporte sur la montre */
 /* v93 (D-120) : saisie par produits (maquette screens_nutrition n2) */
-function prisesHTML(e,nu){const L=prodsL(),c=prisesCalc(e.prises,L),h=(e.dur||0)/60;
+function prisesHTML(e,nu){const L=prodsL(),h=(e.dur||0)/60,lp=e.plannedId&&findPlan(e.plannedId);
   if(!nu&&e.dur>=60&&isRun(e)){const t=nutriTarget(e.date).t;nu={perH:Math.min(t,e.dur<120?60:90)};}   /* séance non reliée au plan : même cible */
-  return '<div class="card spl">'+L.map(x=>{const k=(e.prises||{})[x.id]||0;return '<div class="prow"><div class="tx"><b>'+esc(x.n)+'</b><small>'+esc(x.u||prodLigne(x))+'</small></div><div class="ctr"><button aria-label="moins" onclick="app.prise(\''+x.id+'\',-1)">−</button><b>'+k+'</b><button class="p" aria-label="plus" onclick="app.prise(\''+x.id+'\',1)">+</button></div></div>';}).join('')+'</div>'
-    +nutTiles([['Glucides',h&&c.n?Math.round(c.g/h)+' g/h':c.g+' g',nu?'cible '+nu.perH+' g/h'+(h&&c.g/h>=nu.perH?' ✓':''):c.g+' g en tout'],['Boisson',c.boit?(c.ml>=1000?(Math.round(c.ml/100)/10).toLocaleString('fr-FR')+' L':c.ml+' ml'):'—',c.boit&&h?Math.round(c.ml/h)+' ml/h':''],['Protéines',c.p?c.p+' g':'—','en tout']]);}
+  if(!e.prises&&e.carbs==null&&lp){const nl=nutriFor(lp);if(nl){const pl=planPrises(nl.perH,lp.dur,L);e.prises={};pl.items.forEach(([x,n])=>e.prises[x.id]=n);recalcPrises(e);e._pre=1;}}
+  const c=prisesCalc(e.prises,L),pris=L.filter(x=>(e.prises||{})[x.id]>0||(e._vis||{})[x.id]),reste=L.filter(x=>!pris.includes(x));
+  const row=x=>{const k=(e.prises||{})[x.id]||0;return '<div class="prow"><div class="tx"><b>'+esc(x.n)+'</b><small>'+prodSub(x)+'</small></div><div class="ctr"><button aria-label="moins" onclick="app.prise(\''+x.id+'\',-1)">−</button><b>'+k+'</b><button class="p" aria-label="plus" onclick="app.prise(\''+x.id+'\',1)">+</button></div></div>';};
+  const sel='<div class="psel"><select onchange="app.priseAjout(this.value)"><option value="">+ Ajouter un produit</option>'+reste.map(x=>'<option value="'+x.id+'">'+esc(x.n)+' · '+x.g+' g</option>').join('')+'<option value="_new">+ Nouveau produit…</option></select></div>';
+  let h1='<div class="card spl">'+(e._pre?'<div class="mini" style="padding:8px 0 2px">Prérempli avec ce qui était prévu : corrige ce qui a changé.</div>':'')+pris.map(row).join('')
+    +(e._np?prodForm({id:'new'},'app.prodOkSaisie()','app.prodNpFermer()'):sel)+'</div>';
+  if(!h)return h1;
+  const fl=(S.profile.fluidTarget||500),gh=Math.round(c.g/h),mlh=Math.round(c.ml/h/10)*10;
+  const barre=(r,cb)=>'<div class="rbar"><i style="width:'+Math.min(100,Math.round(r/cb*100))+'%"'+(r>=cb*0.9?'':' class="o"')+'></i></div>';
+  const lig=(n,r,cb,u,ok)=>'<div class="rl"><b>'+n+'</b><span class="'+(ok?'ok':'ko')+'">'+r+u+'</span><small>/ '+cb+' cible</small></div>';
+  h1+='<div class="lbl"><span>Réel / cible de la séance</span></div><div class="card rvc">'
+    +(nu?lig('Glucides',gh,nu.perH,' g/h',gh>=nu.perH*0.9)+barre(gh,nu.perH):'<div class="rl"><b>Glucides</b><span>'+c.g+' g</span></div>')
+    +(c.boit?lig('Boisson',mlh,fl,' ml/h',mlh>=fl*0.9)+barre(mlh,fl)+'<div class="mini" style="margin:-2px 0 4px">Repère seulement : bois selon ta soif.</div>':'')
+    +(e.dur>=240?lig('Protéines',c.p,Math.round(5*h),' g',c.p>=5*h*0.9)+barre(c.p,5*h):'<div class="rl"><b>Protéines</b><span>'+c.p+' g</span><small>· utile au-delà de 4 h</small></div>')+'</div>';
+  return h1;}
 function vSportChoix(e){
   return '<div class="row sbtw"><h3>Quel sport ?</h3><button class="btn x" onclick="app.spFermer()" aria-label="fermer">×</button></div>'
     +'<div class="mini" style="margin:-4px 0 12px">'+fmtD(e.date)+(e.dur?' · '+durTxt(e.dur):'')+(e.src==='intervals'&&e.spLu?' · ta montre a lu « '+SPORTS[e.spLu].l+' »':'')+'</div>'
@@ -2336,17 +2354,20 @@ function planPrises(perH,dur,L){const h=dur/60,T=perH*h,out={};
     if(pr&&so.length>1){const n1=Math.max(1,Math.round(reste/2/pr.g));out[pr.id]=n1;const b=meilleur(reste-n1*pr.g,so.filter(x=>x!==pr));if(b&&reste-n1*pr.g>=5)out[b.x.id]=b.n;}
     else{const b=meilleur(reste,so);out[b.x.id]=b.n;}}
   return {items:L.filter(x=>out[x.id]).map(x=>[x,out[x.id]]),c:prisesCalc(out,L)};}
+const prodSub=x=>[x.u?esc(x.u):'',x.ml&&!/\d\s*ml/i.test(x.u||'')?x.ml+' ml':'',x.g+' g'+(x.p?' · '+x.p+' g protéines':'')].filter(Boolean).join(' · ');
 const nUnit=(x,n)=>x.ml&&/flasque/i.test((x.u||'')+x.n)?n+' flasque'+(n>1?'s':''):String(n);
 function nutTiles(a){return '<div class="ntl">'+a.map(x=>'<div><small>'+x[0]+'</small><b>'+x[1]+'</b><small>'+(x[2]||'')+'</small></div>').join('')+'</div>';}
 function nutConseil(ic,t,txt){return '<div class="ncs"><span class="ic nut">'+mi(ic)+'</span><div><b>'+t+'</b>'+txt+'</div></div>';}
 /* fiche de séance : « À emporter » avec tes produits, le calcul des 3 en dessous, des conseils simples (maquette screens_nutrition n3, n3b, n4) */
 function nutriCarte(ps,nu){const L=prodsL(),h=ps.dur/60,dt=durTxt(ps.dur);let x='';
   if(nu.ventre)x+='<span class="vtr">Entraînement du ventre</span>';
-  if(L.length){const pl=planPrises(nu.perH,ps.dur,L),c=pl.c;
-    const fl=nu.fluid/h,eau=fl-c.ml/h>=100;   /* le reste de la boisson : de l'eau, selon la soif */
-    x+='<div class="card nutc"><h2>À emporter · '+dt+'</h2>'+pl.items.map(([p,n])=>'<div class="prow"><div class="tx"><b>'+esc(p.n)+'</b></div><b>'+nUnit(p,n)+'</b></div>').join('')
-      +(eau?'<div class="prow"><div class="tx"><b>Eau</b></div><b>≈ '+(Math.round((nu.fluid-c.ml)/100)/10).toLocaleString('fr-FR')+' L</b></div>':'')+'</div>'
-      +nutTiles([['Glucides',Math.round(c.g/h)+' g/h','cible '+nu.perH+' g/h'],['Boisson',Math.round(Math.max(fl,c.ml/h)/50)*50+' ml/h','selon ta soif'],['Protéines',ps.dur>=240&&c.p?c.p+' g':'—',ps.dur>=240?'en tout':'pas utile sous 4 h']]);}
+  if(L.length){const pl=planPrises(nu.perH,ps.dur,L),c=pl.c,gh=Math.round(c.g/h);
+    const eauL=Math.max(0,Math.round((nu.fluid-c.ml)/100)/10),eau=eauL>=0.2,tot=c.ml/1000+(eau?eauL:0),L1=v=>(Math.round(v*10)/10).toLocaleString('fr-FR')+' L';
+    x+='<div class="card nutc"><h2>À emporter · '+dt+'</h2>'+pl.items.map(([p,n])=>'<div class="prow"><div class="tx"><b>'+esc(p.n)+'</b><small>'+prodSub(p)+'</small></div><b>'+nUnit(p,n)+'</b></div>').join('')
+      +(eau?'<div class="prow"><div class="tx"><b>Eau</b><small>'+(c.ml?'en plus des flasques':'selon ta soif')+'</small></div><b>≈ '+L1(eauL)+'</b></div>':'')
+      +'<div class="calc"><div><span>Glucides</span><b>'+c.g+' g, soit '+gh+' g/h'+(Math.abs(gh-nu.perH)<=3?' (ta cible)':' (cible '+nu.perH+')')+'</b></div>'
+      +(tot?'<div><span>À boire</span><b>'+(c.ml&&eau?L1(c.ml/1000)+' + '+L1(eauL)+' = ':'')+L1(tot)+'</b></div><div><span></span><small>soit '+Math.round(tot*1000/h/50)*50+' ml/h, à ajuster selon ta soif</small></div>':'')
+      +(ps.dur>=240&&c.p?'<div><span>Protéines</span><b>'+c.p+' g sur la séance</b></div>':'')+'</div></div>';}
   else x+='<div class="card nutc"><h2>Manger et boire</h2><b style="font-size:15.5px">'+nu.perH+' g de glucides par heure</b><div class="mini" style="margin-top:2px">≈ '+nu.total+' g sur la séance. Ajoute tes produits dans Profil › Nutrition : Ascend te dira quoi emporter (compotes, barres, flasques…).</div></div>';
   let c=nu.ventre?nutConseil('nutrition','Pourquoi manger sur '+dt+' ?','Pas pour l\'énergie : tu tiendrais sans. C\'est pour <b class="in">habituer ton ventre</b> avant ta course. Comme tes jambes, il s\'entraîne en répétant.')
     :nutConseil('timer','Commence tôt, un peu à la fois','Dès la première demi-heure, toutes les 20 minutes, sans attendre d\'avoir faim.');
@@ -3031,10 +3052,14 @@ function vProduits(P){const L=(P.produits||[]);
     +(PROD_ED==='new'?prodForm({id:'new'}):'')+(!L.length&&PROD_ED!=='new'?'<div class="mini" style="padding:12px 0">Ajoute ce que tu emportes d\'habitude : compote, barre, flasque de boisson…</div>':'')+'</div>'
     +(PROD_ED?'':'<button class="btn full" style="margin-top:10px" onclick="app.prodEd(\'new\')">+ Ajouter un produit</button>')
     +'<div class="mini" style="margin-top:8px">Les glucides, ce sont les sucres et les féculents : le carburant de tes muscles quand tu cours longtemps. Recopie la ligne « glucides » de l\'étiquette, pour une unité.</div>';}
-function prodForm(x){const f=(k,l,sub,num,ph)=>'<label class="f">'+l+(sub?' <small>'+sub+'</small>':'')+'</label><input id="pf_'+k+'"'+(num?' type="number" inputmode="decimal"':'')+(ph?' placeholder="'+ph+'"':'')+' value="'+esc(x[k]==null?'':x[k])+'">';
+function prodForm(x,okJs,noJs){const f=(k,l,sub,num,ph)=>'<label class="f">'+l+(sub?' <small>'+sub+'</small>':'')+'</label><input id="pf_'+k+'"'+(num?' type="number" inputmode="decimal"':'')+(ph?' placeholder="'+ph+'"':'')+' value="'+esc(x[k]==null?'':x[k])+'">';
   return '<div class="pfm">'+f('n','Nom','',0,'ex. Compote')+f('u','Format','· facultatif',0,'ex. gourde de 90 g, flasque')+f('g','Glucides (g)','· ligne « glucides » de l\'étiquette',1)+f('p','Protéines (g)','· facultatif',1)+f('ml','Volume (ml)','· seulement pour une boisson',1)
     +(PROD_ERR?'<div class="mini" style="color:#b8352d;margin-top:8px">'+PROD_ERR+'</div>':'')
-    +'<div class="row" style="gap:8px;margin-top:12px"><button class="btn dark" style="flex:1" onclick="app.prodOk(\''+x.id+'\')">Valider le produit</button>'+(x.id!=='new'?'<button class="btn d" onclick="app.prodDel(\''+x.id+'\')">Supprimer</button>':'')+'<button class="btn" onclick="app.prodEd(null)">Annuler</button></div></div>';}
+    +'<div class="row" style="gap:8px;margin-top:12px"><button class="btn dark" style="flex:1" onclick="'+(okJs||'app.prodOk(\''+x.id+'\')')+'">Valider le produit</button>'+(x.id!=='new'?'<button class="btn d" onclick="app.prodDel(\''+x.id+'\')">Supprimer</button>':'')+'<button class="btn" onclick="'+(noJs||'app.prodEd(null)')+'">Annuler</button></div></div>';}
+function prodLu(id){const v=k=>{const el=$('#pf_'+k);return el?el.value.trim():'';},n=v('n'),g=v('g').replace(',','.');
+  if(!n||g===''||!(+g>=0)){PROD_ERR='Le nom et les glucides sont obligatoires.';return null;}
+  const num=k=>{const t=v(k).replace(',','.');return t===''||!(+t>0)?null:Math.round(+t);};PROD_ERR='';
+  return {id:id==='new'?uid():id,n,u:v('u')||null,g:Math.round(+g),p:num('p'),ml:num('ml')};}
 function openProfSheet(){
   const p=document.querySelector('.sheet .in'),st=p?p.scrollTop:0,sec=PSEC,T=SECT[sec];
   const n=PFLOW?PFLOW.length:0,last=PFLOW&&sec==='recap';
@@ -3860,7 +3885,10 @@ const app=window.app={
     if(k==='type'||k==='track'||k==='scoreType'||k==='cfJ'||k==='_lk'){openSheet(k==='type');return;}
     if(k==='wodName'){const wh=$('#wodhist');if(wh)wh.outerHTML=wodHistHTML(E);}
     mark($('#sheet'),k,E[k]);const h=$('#rpeh');if(h&&k==='rpe')h.innerHTML=rpeMot(E.rpe);const c=$('#calc');if(c)c.innerHTML=calcLine(E);},
-  prise(id,d){E.prises=Object.assign({},E.prises);E.prises[id]=Math.max(0,(E.prises[id]||0)+d);recalcPrises(E);openSheet();},
+  prise(id,d){E.prises=Object.assign({},E.prises);E.prises[id]=Math.max(0,(E.prises[id]||0)+d);E._vis=Object.assign({},E._vis,{[id]:1});recalcPrises(E);openSheet();},
+  priseAjout(id){if(!id)return;if(id==='_new'){E._np=1;PROD_ERR='';openSheet();return;}app.prise(id,1);},
+  prodNpFermer(){delete E._np;openSheet();},
+  prodOkSaisie(){const o=prodLu('new');if(!o){openSheet();return;}S.profile.produits=(S.profile.produits||[]).concat([o]);save();delete E._np;app.prise(o.id,1);},
   spOuvrir(){E._sp=1;openSheet(true);},
   spFermer(){delete E._sp;openSheet(true);},
   spChoix(k,grille){if(!SPORTS[k])return;if(sportOf(E)!==k){applySport(E,k);E.spMan=1;}delete E._sp;openSheet(!grille);},
@@ -3911,7 +3939,7 @@ const app=window.app={
       else{if(m.dur)E.dur=m.dur;if(m.dist)E.dist=m.dist;if(m.hrAvg)E.hrAvg=m.hrAvg;if(m.hrMax)E.hrMax=m.hrMax;if(m.dplus>0)E.dplus=m.dplus;if(m.dminus>0)E.dminus=m.dminus;}
       openSheet();flash('Trace analysée');}catch(e){flash('Trace illisible');}};
     rd.readAsText(f);},
-  saveE(){if(!E.date){flash('Date manquante');return;}if(E.date>todayISO()){flash('Date dans le futur');return;}if(!E.dur){flash('Durée manquante');return;}if(E.type==='cf'&&!cfJ(E)){flash('Jambes sollicitées : non, un peu ou beaucoup ?');return;}delete E.aiBusy;delete E.aiFresh;delete E._conf;delete E._lk;delete E._sp;const neuve=!E.id,wz=WZ;
+  saveE(){if(!E.date){flash('Date manquante');return;}if(E.date>todayISO()){flash('Date dans le futur');return;}if(!E.dur){flash('Durée manquante');return;}if(E.type==='cf'&&!cfJ(E)){flash('Jambes sollicitées : non, un peu ou beaucoup ?');return;}delete E.aiBusy;delete E.aiFresh;delete E._conf;delete E._lk;delete E._sp;delete E._pre;delete E._vis;delete E._np;const neuve=!E.id,wz=WZ;
     if(E.id){const i=S.sessions.findIndex(x=>x.id===E.id);S.sessions[i]=E;}else{E.id=uid();S.sessions.push(E);}
     S.sessions.sort(byDate);save();const sv=E;
     /* D-107 : étape 3, le bilan calculé s'affiche tout de suite après une nouvelle séance de course (sans appel à l'IA).
@@ -4071,10 +4099,8 @@ const app=window.app={
   delRace(i,btn){if(!btn.dataset.armed){btn.dataset.armed='1';btn.textContent='OK ?';return;}PR().start.pastRaces.splice(i,1);commitP();},
   toggleCf(d){orgTouch();const D=DAYS();D.cf=D.cf||[];const i=D.cf.indexOf(d);if(i<0)D.cf.push(d);else D.cf.splice(i,1);D.cf.sort();commitP();},
   prodEd(id){PROD_ED=id;PROD_ERR='';openProfSheet();},
-  prodOk(id){const v=k=>{const el=$('#pf_'+k);return el?el.value.trim():'';},n=v('n'),g=v('g').replace(',','.');
-    if(!n||g===''||!(+g>=0)){PROD_ERR='Le nom et les glucides sont obligatoires.';openProfSheet();return;}
-    const num=k=>{const t=v(k).replace(',','.');return t===''||!(+t>0)?null:Math.round(+t);};
-    const P=PR(),o={id:id==='new'?uid():id,n,u:v('u')||null,g:Math.round(+g),p:num('p'),ml:num('ml')};P.produits=(P.produits||[]).slice();
+  prodOk(id){const o=prodLu(id);if(!o){openProfSheet();return;}
+    const P=PR();P.produits=(P.produits||[]).slice();
     const i=P.produits.findIndex(x=>x.id===id);if(i>=0)P.produits[i]=o;else P.produits.push(o);PROD_ED=null;PROD_ERR='';commitP();},
   prodDel(id){const P=PR();P.produits=(P.produits||[]).filter(x=>x.id!==id);PROD_ED=null;commitP();},
   setNutriTier(v){PR().nutriTier=v;PR().carbStart={none:15,mid:35,high:55}[v];commitP();},

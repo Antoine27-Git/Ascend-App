@@ -3842,4 +3842,10 @@ Lot nutrition, après l'étude des sources (`claude/LOT-NUTRITION-preparation.md
    « Entraînement du ventre » et l'explication « pas pour l'énergie, pour habituer ton ventre ». **Reste à faire** : la consigne de
    l'assistant d'analyse (fonction Supabase, à recoller par Antoine).
 5. **Bibliothèque** : deux fiches ajoutées (deux sucres ; le sel), la fiche « Le ventre s'entraîne aussi » mise à jour.
+6. **Retours d'Antoine (30/11, maquettes n2c, n2d, n3c)** : la saisie ne montre que les produits pris ; « + Ajouter un produit » est une
+   liste déroulante de tes produits, avec « Nouveau produit… » (créé dans ton profil sans quitter la saisie) — chaque barre est un produit
+   à part, avec ses propres chiffres. Une séance prévue est **préremplie** avec « À emporter » (« corrige ce qui a changé »). Les totaux
+   deviennent un bloc « Réel / cible de la séance » (valeur, cible, barre verte si atteint à 90 %, orange sinon ; la boisson reste
+   « repère seulement » ; protéines ciblées à 5 g/h au-delà de 4 h seulement). Sur la fiche, le calcul tient en deux lignes dans la case
+   « À emporter » : « 105 g, soit 39 g/h (ta cible) » et « À boire : 1,5 L + 0,6 L = 2,1 L, soit 800 ml/h, à ajuster selon ta soif ».
 **Tests.** `tests/ui/test_v93.py` (17 contrôles) ; v84 adapté (18 fiches).
