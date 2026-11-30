@@ -3853,7 +3853,8 @@ Lot nutrition, après l'étude des sources (`claude/LOT-NUTRITION-preparation.md
    **valeur moyenne relevée sur des étiquettes du commerce** — boisson d'effort 500 ml 30 g (Hydrixir : 30 à 37 g), compote gourde 90 g
    11 g (Pom'Potes : 10 à 13 g), pâte de fruits 25 g 20 g (Overstims, Decathlon : 19 à 21 g), barre 30 g (20 à 45 g), gel 25 g
    (20 à 30 g), purée salée 90 g 25 g et 4 g de protéines (Naak : 26 g, 5 g). Chacun est marqué `moy` tant qu'il n'est pas corrigé.
-   **Importance des vraies valeurs** : encadré « Recopie tes vraies valeurs » dans Profil (la cible progresse d'après le réel ; une pâte
-   de fruits va de 8 à 21 g selon la marque, d'où une erreur possible d'un tiers) ; « ≈ » orange devant les grammes partout ailleurs ;
-   avertissement sous le calcul de la fiche et dans « Réel / cible » quand un produit compté est une valeur moyenne. Une liste vidée
+   **Importance des vraies valeurs, dite sans insister** (Antoine, 30/11 : « sois plus équilibré ») : « ≈ » gris devant les grammes
+   d'un produit non corrigé ; une ligne dans Profil (« Recopie l'étiquette de tes produits pour un suivi précis : c'est d'après eux que
+   ta cible progresse ») ; une ligne grise « ≈ : valeur moyenne, à préciser dans Profil › Nutrition » sous le calcul de la fiche et dans
+   « Réel / cible » quand un produit compté est une valeur moyenne. Pas d'encadré ni de couleur d'alerte. Une liste vidée
    volontairement reste vide. L'ancienne saisie en grammes et le champ « Détail » disparaissent.
