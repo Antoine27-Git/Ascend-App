@@ -2366,7 +2366,7 @@ function nutriCarte(ps,nu){const L=prodsL(),h=ps.dur/60,dt=durTxt(ps.dur);let x=
     x+='<div class="card nutc"><h2>À emporter · '+dt+'</h2>'+pl.items.map(([p,n])=>'<div class="prow"><div class="tx"><b>'+esc(p.n)+'</b><small>'+prodSub(p)+'</small></div><b>'+nUnit(p,n)+'</b></div>').join('')
       +(eau?'<div class="prow"><div class="tx"><b>Eau</b><small>'+(c.ml?'en plus des flasques':'selon ta soif')+'</small></div><b>≈ '+L1(eauL)+'</b></div>':'')
       +'<div class="calc"><div><span>Glucides</span><b>'+c.g+' g, soit '+gh+' g/h'+(Math.abs(gh-nu.perH)<=3?' (ta cible)':' (cible '+nu.perH+')')+'</b></div>'
-      +(tot?'<div><span>À boire</span><b>'+(c.ml&&eau?L1(c.ml/1000)+' + '+L1(eauL)+' = ':'')+L1(tot)+'</b></div><div><span></span><small>soit '+Math.round(tot*1000/h/50)*50+' ml/h, à ajuster selon ta soif</small></div>':'')
+      +(tot?'<div><span>À boire</span><b>'+(c.ml&&eau?L1(c.ml/1000)+' + '+L1(eauL)+' = ':'')+L1(tot)+'</b></div><div><span></span><small>soit '+Math.round((eau?nu.fluid:c.ml)/h/50)*50+' ml/h, à ajuster selon ta soif</small></div>':'')
       +(ps.dur>=240&&c.p?'<div><span>Protéines</span><b>'+c.p+' g sur la séance</b></div>':'')+'</div></div>';}
   else x+='<div class="card nutc"><h2>Manger et boire</h2><b style="font-size:15.5px">'+nu.perH+' g de glucides par heure</b><div class="mini" style="margin-top:2px">≈ '+nu.total+' g sur la séance. Ajoute tes produits dans Profil › Nutrition : Ascend te dira quoi emporter (compotes, barres, flasques…).</div></div>';
   let c=nu.ventre?nutConseil('nutrition','Pourquoi manger sur '+dt+' ?','Pas pour l\'énergie : tu tiendrais sans. C\'est pour <b class="in">habituer ton ventre</b> avant ta course. Comme tes jambes, il s\'entraîne en répétant.')
