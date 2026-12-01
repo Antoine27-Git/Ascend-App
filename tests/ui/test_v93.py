@@ -22,31 +22,7 @@ def avec(st,**k):
     st['profile'].update(k);return st
 with sync_playwright() as p:
     b=p.chromium.launch()
-    # 1. Profil › Nutrition : ajouter deux produits
-    c,pg=ouvre(b,state(manques={}))
-    pg.evaluate("app.editSec('nutrition')");pg.wait_for_timeout(500)
-    t=pg.locator('#sheet').inner_text()
-    chk('Mes produits' in t and pg.locator('#sheet .spl .prow').count()==6,'Profil › Nutrition : liste de base de 6 produits')
-    chk('≈ : valeur moyenne du commerce' in t and t.count('≈ ')>=6,'une ligne explique « ≈ » ; chaque produit de base marqué ≈')
-    pg.locator('#sheet .prow',has_text='Compote').locator('button',has_text='Modifier').click();pg.wait_for_timeout(300)
-    pg.fill('#pf_g','13');pg.locator('#sheet button',has_text='Valider le produit').click();pg.wait_for_timeout(300)
-    chk(pg.locator('#sheet .prow',has_text='Compote').inner_text().count('≈')==0,'compote corrigée : elle n\'est plus « valeur moyenne »')
-    for n,u,g,pr,ml in [('Barre','barre de 40 g','28','6',''),('Boisson d\'effort','flasque','35','','500')]:
-        pg.locator('#sheet button',has_text='Ajouter un produit').click();pg.wait_for_timeout(300)
-        pg.fill('#pf_n',n);pg.fill('#pf_u',u);pg.fill('#pf_g',g);pg.fill('#pf_p',pr);pg.fill('#pf_ml',ml)
-        pg.locator('#sheet button',has_text='Valider le produit').click();pg.wait_for_timeout(300)
-    t=pg.locator('#sheet').inner_text()
-    chk('28 g glucides · 6 g protéines' in t and '35 g glucides · 500 ml' in t,'les deux produits s\'affichent avec leur composition')
-    pg.locator('#sheet button',has_text='Ajouter un produit').click();pg.wait_for_timeout(200)
-    pg.locator('#sheet button',has_text='Valider le produit').click();pg.wait_for_timeout(200)
-    chk('Le nom et les glucides sont obligatoires' in pg.locator('#sheet').inner_text(),'produit vide refusé, avec un message')
-    pg.locator('#sheet button',has_text='Annuler').first.click();pg.wait_for_timeout(200)
-    pg.screenshot(path=OUT+'/1-produits.png')
-    pg.locator('#sheet button',has_text='Enregistrer').last.click();pg.wait_for_timeout(500)
-    if pg.locator('#sheet button',has_text='Confirmer').count():pg.locator('#sheet button',has_text='Confirmer').click();pg.wait_for_timeout(400)
-    P=pg.evaluate(ST+'.profile.produits')
-    chk(P and len(P)==8 and P[1]['g']==13 and not P[1].get('moy') and P[0].get('moy')==1 and P[6]['g']==28 and P[6]['p']==6 and P[7]['ml']==500,'enregistrés dans le profil : liste de base + 2 ajoutés')
-    c.close()
+    # 1. Profil : écrans des produits refaits en v94 (voir test_v94.py)
     # 2. saisie par compteurs
     st=avec(state(manques={},extra_sessions=[{'id':'n1','date':'2026-11-28','type':'long','dur':160,'rpe':4}]),produits=PRODS,carbStart=35)
     c,pg=ouvre(b,st)

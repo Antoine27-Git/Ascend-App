@@ -3861,3 +3861,15 @@ Lot nutrition, après l'étude des sources (`claude/LOT-NUTRITION-preparation.md
    point d'exclamation, « Calcul approximatif », dès qu'un produit compté est une valeur moyenne ; il disparaît quand il n'y en a plus.
    Sur la fiche de séance, seulement la ligne grise. Une liste vidée
    volontairement reste vide. L'ancienne saisie en grammes et le champ « Détail » disparaissent.
+
+### D-121 — Mes produits dans le module Nutrition (v94, 30/11/2026)
+Maquettes `docs/maquettes/screens_produits.py` (m1 à m3), validées par Antoine avec deux retouches.
+1. **Accès** : Profil › Tes modules › Nutrition à l'effort, nouvelle section « Mes produits » sous « Régler » : « 6 produits ·
+   5 ont des valeurs nutritionnelles moyennes (calculées) · à corriger », puis « Saisis les valeurs nutritionnelles indiquées sur
+   l'étiquette de tes produits : ta cible progresse d'après eux. » L'ancienne liste dans la fenêtre « Régler » est retirée.
+   « Tes réglages » sur deux lignes : « Ta nutrition au départ : … » et « Transpiration : … ».
+2. **Liste** (fenêtre à part) : icône du type dans une tuile verte, glucides en pastille (orange avec « ≈ » si valeur moyenne),
+   « + Ajouter un produit » en vert plein.
+3. **Fiche produit** (fenêtre à part) : type (Boisson, Fruit, Solide, Gel ; `ty`, déduit pour les anciens produits), nom, format,
+   valeurs nutritionnelles en trois tuiles (glucides, protéines, volume), « Enregistrer » en bas, « Supprimer ce produit ».
+**Tests.** `tests/ui/test_v94.py` ; partie Profil de v93 retirée.
