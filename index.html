@@ -1353,14 +1353,17 @@ function svReady(B){
   const chip=(k,l)=>'<button onclick="app.svObj(\''+k+'\')" style="border:1px solid '+(SV_OBJ===k?'var(--ink)':'var(--line)')+';background:'+(SV_OBJ===k?'var(--ink)':'transparent')+';color:'+(SV_OBJ===k?'#fff':'var(--mut)')+';border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;font-weight:700">'+l+'</button>';
   const sw=NX?'<div style="display:flex;justify-content:space-between;align-items:center;padding:0 0 6px"><span class="mini">'+fmtSY(cD)+' · J−'+Math.round((parseISO(cD)-parseISO(t))/864e5)+'</span><span style="display:flex;gap:6px">'+chip('next',NX.dist?fmtN(NX.dist)+' km':esc(NX.name||'Étape'))+chip('main',P.goalDist?fmtN(P.goalDist)+' km':'Objectif')+'</span></div>':'';
   return '<div class="card svc0"><div class="svhd"><b>Prêt pour le jour J ?</b><span>'+(NX?'':(P.goalDate?fmtSY(P.goalDate):''))+'</span></div>'+sw+svChart(B,{date:cD,zone,label:zl,axe:MN?[pMax]:[...new Set(c)]})+out.join('').replace('<div class="sva f','<div class="sva')+'</div>';}
+/* semaine « arrêt » (aucune course, le moteur n'y génère rien) : les séances qui étaient dues d'après les jours de la période (D-92 e) */
+function arretDus(w,start,t){const P=S.profile,end=addDays(w.mon,7),o=(orgOf(P,w.sous||w.phase)||{}).d||{},items=[];let cfDone=S.sessions.filter(s=>s.type==='cf'&&s.date>=w.mon&&s.date<end).length;
+  for(let i=0;i<7;i++){const d=addDays(w.mon,i);if(d<start||d>=t||isOff(d))continue;const dw=parseISO(d).getDay();
+    if((o.run||[]).includes(dw))items.push({k:dw===o.long?'long':'ef',s:'m',date:d});
+    if(modOn('strength')&&(o.cf||[]).includes(dw)){items.push({k:'cf',s:cfDone>0?'f':'m',date:d});if(cfDone>0)cfDone--;}}
+  return items;}
 /* 2. Tu fais ce qu'il faut ? (H-54) — semaines « arrêt » : séances dues d'après les jours de la période (D-92 e) */
 function svWeeks(B){
   const {E,P,t,start}=B,res=[];
   E.weeks.filter(w=>w.mon<=t).forEach(w=>{const end=addDays(w.mon,7),items=[];
-    if(w.type==='arret'){const o=(orgOf(P,w.sous||w.phase)||{}).d||{};let cfDone=S.sessions.filter(s=>s.type==='cf'&&s.date>=w.mon&&s.date<end).length;
-      for(let i=0;i<7;i++){const d=addDays(w.mon,i);if(d<start||d>=t||isOff(d))continue;const dw=parseISO(d).getDay();
-        if((o.run||[]).includes(dw))items.push({k:dw===o.long?'long':'ef',s:'m',date:d});
-        if(modOn('strength')&&(o.cf||[]).includes(dw)){items.push({k:'cf',s:cfDone>0?'f':'m',date:d});if(cfDone>0)cfDone--;}}}
+    if(w.type==='arret')items.push(...arretDus(w,start,t));
     else allPlan().filter(p=>p.date>=w.mon&&p.date<end&&p.date>=start&&p.type!=='race'&&!p.ajout).forEach(p=>{const st=planStatus(p);if(st.k==='off')return;
       items.push({k:p.type==='long'?'long':p.type==='cf'?'cf':'ef',s:st.k==='done'?'f':st.k==='missed'?'m':'v',date:p.date,ps:p});});
     res.push({w:w.w,mon:w.mon,items:items.sort(byDate)});});
@@ -2760,6 +2763,17 @@ function weekRow(d,list,first,today){
     return '<div class="wd" onclick="app.openSess(\''+ps.id+'\')">'+(k===0?dd:'<div class="dd"></div>')
       +'<div class="wi ic '+cls+'">'+psIco(ps)+'</div><div class="wt"><b>'+esc(psTitle(ps))+'</b><span>'+meta+'</span></div>'+right+'</div>';}).join(''));
 }
+/* v95 : semaine passée sans aucune course (« interruption ») : le plan n'y garde pas de séance ; on montre celles qui étaient
+   prévues, marquées « Manquée », au lieu de « Hors de la période du plan » */
+function arretSemHTML(kw,m,today){const E=eng(),dus=arretDus(kw,E.info.start||S.profile.planStart||m,today),nb=dus.filter(x=>x.k!=='cf').length;
+  const T={ef:['Endurance','ef','run'],long:['Sortie longue','sl','terrain'],cf:['Renforcement','cf','fitness']};
+  const rows=[0,1,2,3,4,5,6].map(i=>{const d=addDays(m,i),L=dus.filter(x=>x.date===d),dd='<div class="dd">'+DOWS[parseISO(d).getDay()]+'<b>'+parseISO(d).getDate()+'</b></div>';
+    const G=h=>'<div class="wg'+(i===0?' f':'')+'">'+h+'</div>';
+    if(!L.length)return G('<div class="wd rest">'+dd+'<div class="wi"></div><div class="wt"><b>'+(isOff(d)?'Indisponible':'Repos')+'</b></div></div>');
+    return G(L.map((x,k)=>'<div class="wd">'+(k===0?dd:'<div class="dd"></div>')+'<div class="wi ic '+T[x.k][1]+'">'+mi(T[x.k][2])+'</div><div class="wt"><b>'+T[x.k][0]+'</b><span>prévue</span></div>'
+      +(x.s==='f'?'<span class="pill">Fait</span>':'<span class="pill red">Manquée</span>')+'</div>').join(''));}).join('');
+  return '<div class="card"><h2>Semaine sans course</h2><div class="mini">Aucune course enregistrée'+(nb?' sur les '+nb+' prévues':'')+' : le plan compte une interruption et ne garde pas ces séances. '
+    +'Une semaine seule ne fait pas baisser ton volume ; à partir de deux, la reprise se fait en douceur.</div></div><div class="card wl">'+rows+'</div>';}
 function weekSumHTML(wk){const runs=wk.filter(isRun),dn=wk.filter(p=>planStatus(p).k==='done');
   const dmin=dn.filter(isRun).reduce((a,p)=>a+((planStatus(p).r||{}).dur||0),0),pmin=runs.reduce((a,p)=>a+(p.dur||0),0);
   const ddp=dn.filter(isRun).reduce((a,p)=>a+((planStatus(p).r||{}).dplus||0),0),pdp=runs.reduce((a,p)=>a+(p.dplus||0),0);
@@ -2773,7 +2787,8 @@ function vSeances(){
   const title=rel===0?'Cette semaine':rel===1?'Semaine prochaine':rel===-1?'Semaine dernière':'Semaine du '+fmtS(m);
   const kw=weekOf(m),wt=kw?'Semaine '+kw.w:'Semaine du '+fmtS(m),ws=fmtS(m)+' – '+fmtS(addDays(m,6))+(kw?' · '+(SOUS[kw.sous||kw.phase]||kw.phase):'');
   return '<header class="wkh"><button onclick="app.sweek(-1)" aria-label="semaine précédente">‹</button><div><h1>'+wt+'</h1><div class="sub">'+ws+'</div></div><button onclick="app.sweek(1)" aria-label="semaine suivante">›</button></header><main>'+(!S.profile.planStart?'<div class="card" style="box-shadow:inset 0 0 0 2px var(--sun),var(--cardShadow)"><h2>Aperçu du plan</h2><div class="mini">Voici le plan que le moteur construit avec tes réglages. Démarre-le pour qu\'il suive tes séances à partir de cette semaine.</div><button class="btn dark full" style="margin-top:12px" onclick="app.startPlan()">Démarrer mon plan cette semaine</button></div>':'')+(m===monday(todayISO())?gardeHTML():'')
-  +(wk.length?weekSumHTML(wk)+'<div class="card wl">'+[0,1,2,3,4,5,6].map(i=>{const d=addDays(m,i);return weekRow(d,wk.filter(p=>p.date===d),i===0,today);}).join('')+'</div>'
+  +(kw&&kw.type==='arret'&&!wk.length?arretSemHTML(kw,m,today)
+   :wk.length?weekSumHTML(wk)+'<div class="card wl">'+[0,1,2,3,4,5,6].map(i=>{const d=addDays(m,i);return weekRow(d,wk.filter(p=>p.date===d),i===0,today);}).join('')+'</div>'
    :'<div class="card"><h2>Aucune séance cette semaine</h2><div class="mini">'+(eng().ok?'Hors de la période du plan.':'Le plan ne peut pas encore être construit : complète tes réglages (voir ci-dessus).')+'</div></div>')
   +(cur&&S.profile.planStart?'<button class="btn ajb full" onclick="app.ajOuvrir()"><b>+</b>Ajouter une séance</button>':'')
   +'</main>';
@@ -3779,7 +3794,7 @@ function vGate(){
     +authFormHTML('Un compte garde ton plan et tes séances en sécurité, et te permet de les retrouver sur un autre téléphone. Ton prénom personnalise l\'app.')
     +syncLineHTML()+versionLineHTML()+'</div></main>';
 }
-const APP_VERSION='v94';   /* généré depuis sw.js par tools/build.py */
+const APP_VERSION='v95';   /* généré depuis sw.js par tools/build.py */
 function versionLineHTML(){return '<div class="mini" id="ver" style="margin-top:12px;text-align:center;opacity:.7">Ascend '+APP_VERSION+' · moteur de plan v2</div>';}
 /* compare la page chargée au cache du service worker : signale un déploiement pas encore actif */
 function checkVersion(){if(!('caches' in window))return;caches.keys().then(ks=>{const c=ks.filter(k=>/^ascend-v\d+$/.test(k)).map(k=>+k.slice(8)).sort((a,b)=>b-a)[0],el=document.getElementById('ver');

@@ -3873,3 +3873,13 @@ Maquettes `docs/maquettes/screens_produits.py` (m1 à m3), validées par Antoine
 3. **Fiche produit** (fenêtre à part) : type (Boisson, Fruit, Solide, Gel ; `ty`, déduit pour les anciens produits), nom, format,
    valeurs nutritionnelles en trois tuiles (glucides, protéines, volume), « Enregistrer » en bas, « Supprimer ce produit ».
 **Tests.** `tests/ui/test_v94.py` ; partie Profil de v93 retirée.
+
+### D-122 — Semaine sans course dans l'onglet Semaine (v95, 07/12/2026)
+Constat d'Antoine : une semaine passée sans aucune course s'affichait « Aucune séance cette semaine · Hors de la période du plan ».
+Cause : le moteur classe cette semaine en « arrêt » (interruption réelle, D-67 h) et n'y génère aucune séance ; l'onglet Semaine ne
+trouvait donc rien, alors que le Suivi reconstituait déjà les séances dues (D-92 e).
+Correction : même reconstitution (fonction `arretDus`, partagée avec le Suivi) ; titre « Semaine sans course », explication (une
+semaine seule ne fait pas baisser le volume, la reprise en douceur commence à deux), séances prévues marquées « Manquée ».
+**Reste à faire (lot « Fatigue et reprise »)** : demander pourquoi (malade, blessé, fatigué, pas le temps, autre) — l'alerte des
+séances manquées (D-72) ne voit pas ces semaines, puisque le plan n'y garde pas de séance — et décider ce que chaque raison change.
+**Tests.** `tests/ui/test_v95.py`.
