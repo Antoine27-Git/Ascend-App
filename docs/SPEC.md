@@ -3883,3 +3883,11 @@ semaine seule ne fait pas baisser le volume, la reprise en douceur commence à d
 **Reste à faire (lot « Fatigue et reprise »)** : demander pourquoi (malade, blessé, fatigué, pas le temps, autre) — l'alerte des
 séances manquées (D-72) ne voit pas ces semaines, puisque le plan n'y garde pas de séance — et décider ce que chaque raison change.
 **Tests.** `tests/ui/test_v95.py`.
+
+### D-123 — Validation : bouton en bas, effort ressenti obligatoire (v96, 16/12/2026)
+Constat d'Antoine : à l'étape 2, le bouton « Valider » collé en bas de l'écran faisait valider sans voir l'effort ressenti ni
+« Ta perception ». Correction : en validation (nouvelle séance), le bouton est à la fin de la page, plus collé ; tant que l'effort
+ressenti manque, il affiche « Note ton effort ressenti » et un appui ramène à la case au lieu d'enregistrer. L'effort ressenti
+pilote la fatigue dans le plan : il devient obligatoire à la validation ; « Ta perception » reste facultative. La modification
+d'une séance déjà enregistrée garde le bouton « Enregistrer » collé.
+**Tests.** `tests/ui/test_v96.py`.

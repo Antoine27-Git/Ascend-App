@@ -467,6 +467,7 @@ details>*:not(summary){margin-top:10px}
 .pc summary{font-size:14.5px;font-weight:700;cursor:pointer}
 .pc p{margin:7px 0 0;font-size:13.5px;line-height:1.5}.pc p.c{color:var(--mut);font-size:12.5px}
 .pc .tb div{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:7px 0;border-top:1px dashed var(--line)}.pc .tb span{color:var(--mut)}.pc .tb b{text-align:right}
+.savebar.fin{position:static;background:none;padding-top:8px}
 .savebar{position:sticky;bottom:calc(-28px - env(safe-area-inset-bottom));z-index:2;background:linear-gradient(rgba(246,247,244,0),var(--bg) 16px);padding:16px 0 calc(28px + env(safe-area-inset-bottom));margin-top:4px}
 .scale.r10 .chip{color:var(--ink)}
 .filebtn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;border:1.5px dashed #b3beb7;border-radius:14px;padding:13px;font-weight:700;font-size:15px;color:var(--ink);background:var(--card);cursor:pointer}
@@ -1212,7 +1213,7 @@ function vEdit(){
   +(run?'<div class="g2">'+inp('dplus','D+ (m)','m')+inp('dminus','D− (m)','m')+'</div>':''))
   +(conf?'':'<h3 class="bk">Ta perception</h3>')
   /* v92 : « Ta perception » dans un cadre blanc (maquette screens_saisie3) ; effort sur 2 lignes de 5, le mot repère s'affiche au choix */
-  +'<div class="card pcd"><div class="lbl" style="margin-top:0"><span>Effort ressenti</span><small>toute la séance, 30 min après</small></div>'+ch('rpe',[1,2,3,4,5,6,7,8,9,10],null,null,'scale g5')
+  +'<div class="card pcd" id="rpeBloc"><div class="lbl" style="margin-top:0"><span>Effort ressenti</span><small>toute la séance, 30 min après</small></div>'+ch('rpe',[1,2,3,4,5,6,7,8,9,10],null,null,'scale g5')
   +'<div class="rpe-leg"><span>1 très facile</span><b id="rpeh">'+rpeMot(e.rpe)+'</b><span>10 maximal</span></div>'
   +(injOn()?'<div class="lbl"><span>Douleur pendant ou après</span></div>'+ch('heelPost',[0,1,2,3],HEEL,HEELC,'txt'):'')
   +'<div class="lbl"><span>Ce que tu as ressenti</span><small>facultatif</small></div>'+percField(conf&&e.note===e.nomMontre?'':e.note,"app.setE('note',this.value)")
@@ -1227,7 +1228,8 @@ function vEdit(){
     :'')
   +(run&&shoes.length?'<label class="f">Chaussures</label><select onchange="app.setE(\'shoe\',this.value)"><option value="">–</option>'+shoes.map(x=>'<option value="'+x.id+'"'+(e.shoe===x.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>':'')
   +'<div class="mini" id="calc">'+calcLine(e)+'</div>'
-  +'<div class="savebar"><div class="row"><button class="btn dark" style="flex:1" onclick="app.saveE()">'+(WZ&&!e.id?'Valider':'Enregistrer')+'</button>'+(e.id?'<button class="btn d" onclick="app.delE(this)">Supprimer</button>':'')+'</div>'
+  /* v96 : en validation, le bouton est tout en bas (pas collé à l'écran) et réclame l'effort ressenti tant qu'il manque */
+  +'<div class="savebar'+(WZ&&!e.id?' fin':'')+'"><div class="row"><button class="btn dark" id="saveBtn" style="flex:1" onclick="app.saveE()">'+(WZ&&!e.id?(e.rpe==null?'Note ton effort ressenti':'Valider'):'Enregistrer')+'</button>'+(e.id?'<button class="btn d" onclick="app.delE(this)">Supprimer</button>':'')+'</div>'
     +(WZ&&WZ.src&&!e.id?'<button class="btn full" style="margin-top:6px;background:transparent;color:var(--mut);font-weight:600" onclick="app.wzBack()">Retour</button>':'')+'</div>';
 }
 /* v77 : retour au premier plan, plus de 5 min depuis la dernière lecture, aucune fenêtre ouverte : la montre est relue en silence */
@@ -3794,7 +3796,7 @@ function vGate(){
     +authFormHTML('Un compte garde ton plan et tes séances en sécurité, et te permet de les retrouver sur un autre téléphone. Ton prénom personnalise l\'app.')
     +syncLineHTML()+versionLineHTML()+'</div></main>';
 }
-const APP_VERSION='v95';   /* généré depuis sw.js par tools/build.py */
+const APP_VERSION='v96';   /* généré depuis sw.js par tools/build.py */
 function versionLineHTML(){return '<div class="mini" id="ver" style="margin-top:12px;text-align:center;opacity:.7">Ascend '+APP_VERSION+' · moteur de plan v2</div>';}
 /* compare la page chargée au cache du service worker : signale un déploiement pas encore actif */
 function checkVersion(){if(!('caches' in window))return;caches.keys().then(ks=>{const c=ks.filter(k=>/^ascend-v\d+$/.test(k)).map(k=>+k.slice(8)).sort((a,b)=>b-a)[0],el=document.getElementById('ver');
@@ -3943,7 +3945,7 @@ const app=window.app={
   setE(k,v){if(v===''||v==null)E[k]=null;else if(['date','note','nutriNote','shoe','type','wodName','rx','scoreType','stSrc','stQual','stDom','stEcc','cfJ'].includes(k))E[k]=v;else E[k]=+v;
     if(k==='type'||k==='track'||k==='scoreType'||k==='cfJ'||k==='_lk'){openSheet(k==='type');return;}
     if(k==='wodName'){const wh=$('#wodhist');if(wh)wh.outerHTML=wodHistHTML(E);}
-    mark($('#sheet'),k,E[k]);const h=$('#rpeh');if(h&&k==='rpe')h.innerHTML=rpeMot(E.rpe);const c=$('#calc');if(c)c.innerHTML=calcLine(E);},
+    mark($('#sheet'),k,E[k]);const h=$('#rpeh');if(h&&k==='rpe')h.innerHTML=rpeMot(E.rpe);const sb=$('#saveBtn');if(sb&&k==='rpe'&&WZ&&!E.id)sb.textContent=E.rpe==null?'Note ton effort ressenti':'Valider';const c=$('#calc');if(c)c.innerHTML=calcLine(E);},
   prise(id,d){E.prises=Object.assign({},E.prises);E.prises[id]=Math.max(0,(E.prises[id]||0)+d);E._vis=Object.assign({},E._vis,{[id]:1});recalcPrises(E);openSheet();},
   priseAjout(id){if(!id)return;if(id==='_new'){E._np=1;PROD_ERR='';openSheet();return;}app.prise(id,1);},
   prodNpFermer(){delete E._np;openSheet();},
@@ -3998,7 +4000,7 @@ const app=window.app={
       else{if(m.dur)E.dur=m.dur;if(m.dist)E.dist=m.dist;if(m.hrAvg)E.hrAvg=m.hrAvg;if(m.hrMax)E.hrMax=m.hrMax;if(m.dplus>0)E.dplus=m.dplus;if(m.dminus>0)E.dminus=m.dminus;}
       openSheet();flash('Trace analysée');}catch(e){flash('Trace illisible');}};
     rd.readAsText(f);},
-  saveE(){if(!E.date){flash('Date manquante');return;}if(E.date>todayISO()){flash('Date dans le futur');return;}if(!E.dur){flash('Durée manquante');return;}if(E.type==='cf'&&!cfJ(E)){flash('Jambes sollicitées : non, un peu ou beaucoup ?');return;}delete E.aiBusy;delete E.aiFresh;delete E._conf;delete E._lk;delete E._sp;delete E._pre;delete E._vis;delete E._np;const neuve=!E.id,wz=WZ;
+  saveE(){if(WZ&&!E.id&&E.rpe==null){const b=$('#rpeBloc');if(b)b.scrollIntoView({behavior:'smooth',block:'center'});flash('Note ton effort ressenti');return;}if(!E.date){flash('Date manquante');return;}if(E.date>todayISO()){flash('Date dans le futur');return;}if(!E.dur){flash('Durée manquante');return;}if(E.type==='cf'&&!cfJ(E)){flash('Jambes sollicitées : non, un peu ou beaucoup ?');return;}delete E.aiBusy;delete E.aiFresh;delete E._conf;delete E._lk;delete E._sp;delete E._pre;delete E._vis;delete E._np;const neuve=!E.id,wz=WZ;
     if(E.id){const i=S.sessions.findIndex(x=>x.id===E.id);S.sessions[i]=E;}else{E.id=uid();S.sessions.push(E);}
     S.sessions.sort(byDate);save();const sv=E;
     /* D-107 : étape 3, le bilan calculé s'affiche tout de suite après une nouvelle séance de course (sans appel à l'IA).
