@@ -15,7 +15,7 @@ identifiant, jamais réattribué.
 | D-93 à D-98 | Redémarrage, reprise, arrondi, échange, import montre | en vigueur (D-95 écartée, remplacée par D-96) |
 | D-99, D-100, D-101 | Bilan de séance, indicateurs seconde par seconde, « Ta progression » | en vigueur (v57 à v69) |
 | D-102, D-103 | D+ par km, fin de préparation | en vigueur (v69, v70) |
-| D-104 | Entraînement du ventre | **reportée**, pas codée |
+| D-104 | Entraînement du ventre | en vigueur (v93 ; consigne de l'analyse en v97, D-124) |
 | D-105, D-106 | Week-end choc, conseil d'ajouter un jour | en vigueur (v71 à v74) |
 | D-107 (+ compléments v77, v78, v80) | Saisie en 3 étapes, effet sur le plan, plafond des sauts, renforcement | en vigueur (v75 à v78) |
 | D-108 | Connexion sur un téléphone vierge : le serveur d'abord | en vigueur (v76) |
@@ -29,6 +29,8 @@ identifiant, jamais réattribué.
 | D-116 | Synchro : profil par réglage, heure de modification, horodatage et historique serveur | en vigueur (v89) ; script SQL appliqué le 28/11 |
 | D-117 | Alerte « Plan à surveiller » acquittable | en vigueur (v90) |
 | D-118 | Accueil réordonné, carte « Ma montre » par sortie | en vigueur (v91) |
+| D-119 à D-123 | Sport de la montre et alertes, nutrition par produits, semaine sans course, validation | en vigueur (v92 à v96) |
+| D-124 | Analyse par IA : désaccord visible, une seule révision, nutrition | en vigueur (v97) ; fonction `analyze-session` à recoller par Antoine |
 
 Les numéros provisoires des rapports d'audit (`docs/audit/`, 11/11/2026 : « D-97 à D-121 », « H-59 à H-66 ») ne correspondent pas aux décisions de ce registre : seul ce fichier fait foi.
 
@@ -3891,3 +3893,25 @@ ressenti manque, il affiche « Note ton effort ressenti » et un appui ramène �
 pilote la fatigue dans le plan : il devient obligatoire à la validation ; « Ta perception » reste facultative. La modification
 d'une séance déjà enregistrée garde le bouton « Enregistrer » collé.
 **Tests.** `tests/ui/test_v96.py`.
+
+### D-124 — Analyse par IA : désaccord visible, une seule révision, nutrition (v97, 21/12/2026)
+Constat d'Antoine (13/12) : l'IA contredisait sa perception, il a dit ne pas être d'accord, elle s'est rangée à son avis sans dire
+pourquoi. **Cause dans le code** : la remarque « Qu'est-ce qui ne colle pas ? » était enregistrée mais jamais envoyée, et « Refaire
+l'analyse » repartait de zéro, sans la première analyse. Maquettes et 5 points validés par Antoine le 21/12.
+1. **Désaccord visible** : champ `ecart` {toi, donnees}, affiché « Ce que tu dis » / « Ce que disent les données ». Absent si tout concorde.
+2. **Une analyse, une seule révision, puis c'est définitif** (demande d'Antoine : pas de 3e analyse). « Pas vraiment » + remarque →
+   « Revoir avec ma remarque » ; l'IA reçoit `precedente` et `remarque`, répond `avis` (« maintenu » ou « corrige ») et `pourquoi`. Elle
+   ne corrige que sur une information nouvelle (montre mal serrée, arrêt, maladie, chaleur…) ou une erreur vérifiable dans le bilan.
+   Une perception ajoutée ou modifiée après l'analyse ouvre droit à cette même révision. « Refaire l'analyse » sans remarque disparaît :
+   sans information nouvelle, ce serait un second tirage. Erreur de service, réponse illisible ou ancienne fonction : révision non
+   consommée. Une analyse d'avant la v97 peut être refaite une fois, à neuf. Champs de `ia` : `v` (2), `ecart`, `perc`, `rev`, `avis`,
+   `pourquoi`, `avant` (première analyse gardée).
+3. **Sortie facile trop haute** : constat `facile-haut` dès plus de 40 % du temps au-dessus de la zone facile, quel que soit l'effort noté
+   (avant : seulement si l'effort était de 3 ou moins). Séance prévue « ef » ou « long ». Même seuil que H-59, **convention**. L'IA le dit et
+   précise où ; elle compare à la limite du coureur (Karvonen), jamais à une FC max devinée. Aucun effet sur le plan.
+4. **Nutrition envoyée** (`bilan.nutrition`, fonction `nutriAnalyse`) : réel et cible en g/h, produits, gêne, boisson, « Entraînement du
+   ventre » (D-104). L'IA n'en parle que sous 90 % de la cible, en cas de gêne, ou si la séance entraîne le ventre. Sous 1 h 15, pas de
+   conseil de glucides pour l'énergie.
+5. **Modèle** : Sonnet 5.6 par défaut (Opus 5.6 possible par `profile.iaModele`) ; les modèles 5.5 restent acceptés.
+**Limite.** La fonction est testée avec un faux service : le respect de la consigne par le modèle se vérifie sur de vraies séances.
+**Tests.** `tests/t_analyse_fn.js`, `tests/t_bilan.js`, `tests/ui/test_v97.py`.

@@ -15,7 +15,7 @@ Lis ce fichier en entier avant de toucher au code. Il vaut pour tout assistant d
 | `tests/engine.js` | **source unique du moteur de plan** (fonctions pures : profil + séances réalisées + date → plan) |
 | `tools/build.py` | injecte `tests/engine.js` dans `index.html` (repères `ENGINE:BEGIN` / `ENGINE:END`) et recopie la version de `sw.js` |
 | `tools/test.py` | lance toute la batterie de tests |
-| `tests/` | `t_profils.js` (propriétés sur 9 profils), `t_steps.js` (déroulé = durée), `t_react3.js` (réaction au ressenti et aux séances manquées), `t_decal.js` (décalage dans la semaine), `t_invariants.js` (invariants sur 120 scénarios tirés au hasard ; scripts d'audit dans `tests/audit/`, rapports dans `docs/audit/`), `t_reprise.js` (repère de reprise sans effet de seuil, D-94), `t_arrondi.js` (arrondi supérieur, D-96), `t_plafond.js` (un saut ne relève la référence que de +10 %, D-107), `t_prof.json` (profil de test) |
+| `tests/` | `t_profils.js` (propriétés sur 9 profils), `t_steps.js` (déroulé = durée), `t_react3.js` (réaction au ressenti et aux séances manquées), `t_decal.js` (décalage dans la semaine), `t_invariants.js` (invariants sur 120 scénarios tirés au hasard ; scripts d'audit dans `tests/audit/`, rapports dans `docs/audit/`), `t_reprise.js` (repère de reprise sans effet de seuil, D-94), `t_arrondi.js` (arrondi supérieur, D-96), `t_analyse_fn.js` (fonction `analyze-session` avec un faux service, D-124), `t_plafond.js` (un saut ne relève la référence que de +10 %, D-107), `t_prof.json` (profil de test) |
 | `docs/` | décisions et doctrine (voir plus bas) |
 | Hébergement | GitHub Pages ; connexion et synchronisation par **Supabase** (obligatoires) |
 | Fonction `intervals-activities` (`supabase/functions/intervals-activities/index.ts`) | lit les activités d'intervals.icu (lecture seule, D-77) ; secret `INTERVALS_API_KEY` dans Supabase ; collée à la main dans l'éditeur du tableau de bord (pas de CLI) |
@@ -48,7 +48,7 @@ La ligne « Ascend vNN » en bas de Profil sert à vérifier qu'un déploiement 
 - Ne renumérote jamais un identifiant existant. Vérifie qu'un `H-xx` n'est pas déjà utilisé (grep dans `docs/` et dans le moteur) avant d'en créer un.
 
 ## Principes produit
-- **Saisie en 3 étapes (D-107)** : source (montre ou main), confirmation (mesures en lecture seule + « Ta perception »), bilan affiché tout de suite. L'analyse par IA n'est jamais lancée seule : uniquement par le bouton « Analyser la séance ».
+- **Saisie en 3 étapes (D-107)** : source (montre ou main), confirmation (mesures en lecture seule + « Ta perception »), bilan affiché tout de suite. L'analyse par IA n'est jamais lancée seule : uniquement par le bouton « Analyser la séance ». Une seule révision, avec la remarque du coureur, puis l'analyse est définitive (D-124).
 - **Un saut n'est jamais récompensé (D-107, convention H-71)** : une séance réelle ne relève la référence des 30 jours que de +10 % au plus (`CONV.plafondSaut`) ; le bilan l'explique.
 - **L'app recommande, l'utilisateur décide.** Elle ne déplace jamais ses jours sans lui.
 - Le passé ne se réécrit pas (`orgHist`). Un jour ajouté démarre à son niveau, dans la règle des 30 jours.
