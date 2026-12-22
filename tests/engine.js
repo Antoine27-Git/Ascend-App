@@ -664,9 +664,11 @@ function bilan(inp,sid){
   const hm=x=>{x=Math.round(x);const h=Math.floor(x/60),mn=x%60;return h?(h+' h'+(mn?' '+String(mn).padStart(2,'0'):'')):mn+' min';};
   const pl=((avec.info||{}).plafonds||[]).find(x=>x.date===s.date&&x.dur===s.dur)||null,refN=pl?pl.ref:ref;   /* D-107 : saut retenu par le moteur */
   const nouv=!!pl||(isR(s)&&ref>0&&s.dur>ref*SEUIL+5);   /* durée nettement au-delà de la plus longue des 30 jours */
-  const SYM={'fc-haute':'▲','fc-basse':'▲','30j':'▲','depart':'▲','descente':'▲'},msgs=[],m=(code,txt,sym)=>msgs.push({code,txt,sym:sym||SYM[code]||'○'});
+  const SYM={'fc-haute':'▲','facile-haut':'▲','fc-basse':'▲','30j':'▲','depart':'▲','descente':'▲'},msgs=[],m=(code,txt,sym)=>msgs.push({code,txt,sym:sym||SYM[code]||'○'});
   if(zonesKO)m('zones-decalees','Les zones de FC de cette activité ne sont pas celles que tu as réglées (zone de base jusqu\'à '+zonesKO.act+' bpm au lieu de '+zonesKO.att+') : le temps par zone n\'est pas fiable pour cette séance.');
   if(dessus!=null&&s.rpe!=null&&s.rpe<=BILAN.rpeBas&&dessus>BILAN.haut)m('fc-haute','Ta FC a travaillé plus que ton ressenti : '+Math.round(dessus*100)+' % du temps au-dessus de ton allure facile.');
+  /* D-124 : sortie prévue facile courue trop haut, quel que soit l'effort noté (même seuil, convention H-59) ; un seul des deux messages */
+  else if(dessus!=null&&dessus>BILAN.haut&&['ef','long'].includes(prevu?prevu.type:s.type))m('facile-haut','Sortie prévue facile, mais '+Math.round(dessus*100)+' % du temps au-dessus de ton allure facile'+(hautBase!=null?' ('+hautBase+' bpm)':'')+'.');
   if(dessus!=null&&s.rpe!=null&&s.rpe>=BILAN.rpeHaut&&dessus<BILAN.bas&&s.type!=='qual')m('fc-basse','Ressenti dur mais FC basse : fatigue des jambes ou fatigue générale probable.');
   if(prevu&&prevu.dur&&s.dur){const e=s.dur/prevu.dur-1;if(e>BILAN.ecart)m('plus-long','Plus long que prévu (+'+Math.round(e*100)+' %).');else if(e<-BILAN.ecart)m('plus-court','Plus court que prévu ('+Math.round(e*100)+' %).');}
   if(F&&F.croisiere&&F.croisiere.fc&&hautBase!=null){const c=F.croisiere,ec=c.fc-hautBase;

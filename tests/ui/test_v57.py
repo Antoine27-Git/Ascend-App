@@ -11,7 +11,7 @@ errs=[];ok=True;sent=[]
 def chk(c,m):
     global ok;print(('✓ ' if c else '✗ ')+m);ok=ok and c
 def ia(route):
-    sent.append(route.request.post_data or '');route.fulfill(status=200,content_type='application/json',body=json.dumps({"texte":"Sortie d'une heure, 164 m de D+.\n\nTon cœur a travaillé plus que ton ressenti.\n\nLa prochaine fois, marche dans les côtes.","model":"claude-sonnet-5-5"}))
+    sent.append(route.request.post_data or '');route.fulfill(status=200,content_type='application/json',body=json.dumps({"v":2,"texte":"Sortie d'une heure, 164 m de D+.\n\nTon cœur a travaillé plus que ton ressenti.\n\nLa prochaine fois, marche dans les côtes.","model":"claude-sonnet-5-6"}))
 with sync_playwright() as p:
     b=p.chromium.launch();ctx=b.new_context(viewport={'width':360,'height':800},device_scale_factor=2,is_mobile=True,has_touch=True,timezone_id='Europe/Paris',locale='fr-FR')
     ctx.route('**/functions/v1/analyze-session',ia)
