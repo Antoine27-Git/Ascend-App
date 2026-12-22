@@ -2340,21 +2340,27 @@ function recoPhase(k){const P=S.profile,o=orgOf(P,k),d=o.d,run=(d.run||[]).slice
     if(specif&&n>=2)out.push('<b>1 renforcement lourd</b> suffit désormais à garder ta force : le jour libéré peut servir à courir.');}
   return out;}
 function bilanData(){const pc=phaseCourante();if(!pc||!pc.next)return null;const o=eng(),cur=pc.cur,nx=pc.next,t=todayISO();
-  const prev=o.sessions.filter(s=>s.date>=cur.from&&s.date<t&&isRun(s)),faites=prev.filter(s=>planStatus(s).k==='done').length;
+  /* D-125 : même compte que Suivi (svWeeks), semaines sans course comprises : le moteur n'y garde aucune séance, elles manquaient au total */
+  const start=o.info.start||S.profile.planStart||cur.from,de=start>cur.from?start:cur.from;
+  const dues=[].concat(...svWeeks({E:o,P:S.profile,t,start}).map(w=>w.items)).filter(x=>x.k!=='cf'&&x.s!=='v'&&x.date>=de&&x.date<=cur.to);
+  const compte=k=>{const a=dues.filter(x=>x.k===k);return {f:a.filter(x=>x.s==='f').length,n:a.length};};
+  const nSem=Math.round((parseISO(monday(cur.to))-parseISO(monday(de)))/6048e5)+1,semC=Math.round((parseISO(monday(t))-parseISO(monday(de)))/6048e5)+1;
   const reelL=Math.max(0,...S.sessions.filter(s=>s.type==='long'&&s.date>=cur.from&&s.date<=cur.to).map(s=>s.dur||0));
-  const prevL=Math.max(0,...o.sessions.filter(s=>s.type==='long'&&s.date>=cur.from&&s.date<=cur.to).map(s=>s.dur));
+  /* la sortie longue encore à faire est montrée à part : avant, elle était comparée à ce qui était déjà couru */
+  const avL=o.sessions.filter(s=>s.type==='long'&&s.date>=t&&s.date<=cur.to&&planStatus(s).k!=='done').sort(byDate)[0]||null;
   const rpe=S.sessions.filter(s=>s.type==='ef'&&s.rpe!=null&&s.date>=cur.from&&s.date<=cur.to).map(s=>+s.rpe);
   const nS=o.sessions.filter(s=>s.date>=nx.from&&s.date<=nx.to),nL=nS.filter(s=>s.type==='long').map(s=>s.dur);
   const qual=[...new Set(nS.filter(s=>s.type==='qual').map(s=>(s.title||'').split(' ·')[0]))].filter(Boolean);
-  return {cur,nx,faites,prevues:prev.length,reelL,prevL,rpe:rpe.length?rpe.reduce((a,b)=>a+b,0)/rpe.length:null,lMin:nL.length?Math.min(...nL):0,lMax:nL.length?Math.max(...nL):0,
+  return {cur,nx,long:compte('long'),ef:compte('ef'),nSem,semC,reelL,avL,rpe:rpe.length?rpe.reduce((a,b)=>a+b,0)/rpe.length:null,lMin:nL.length?Math.min(...nL):0,lMax:nL.length?Math.max(...nL):0,
     chocs:nS.filter(s=>s.title==='Week-end choc').length,qual,reco:recoPhase(nx.k),
     fenetre:t>=addDays(cur.to,-13),vu:((S.profile.phaseAck||{})[nx.k]||null)};}
 function bilanCorps(b){const P=S.profile;
   return '<div class="x"><b>'+PHASES[b.cur.k].l+'</b> se termine le '+fd(b.cur.to)+'. <b>'+PHASES[b.nx.k].l+'</b> commence le lundi '+fd(b.nx.from)+'.</div>'
-    +'<div class="lbl"><span>Ce que tu as réalisé</span></div><div class="x">'
-      +(b.prevues?b.faites+' sortie'+(b.faites>1?'s':'')+' sur '+b.prevues+' prévues':'Pas encore de sortie prévue dans cette phase')
-      +(b.prevL?' · sortie longue : '+(b.reelL?hm(b.reelL):'aucune enregistrée')+' pour '+hm(b.prevL)+' prévue':'')
-      +(b.rpe!=null?' · ressenti moyen en endurance : '+b.rpe.toFixed(1)+'/10':'')+'</div>'
+    +'<div class="lbl"><span>Ce que tu as réalisé</span><small>'+(b.semC<=b.nSem?'semaine '+b.semC+' sur '+b.nSem:b.nSem+' semaines')+'</small></div>'
+      +(b.long.n?wkv('Sorties longues',b.long.f+' sur '+b.long.n):'')+(b.ef.n?wkv('Endurances',b.ef.f+' sur '+b.ef.n):'')
+      +(b.long.n+b.ef.n?'':'<div class="x">Pas encore de sortie prévue dans cette phase</div>')
+      +(b.reelL?wkv('La plus longue',hm(b.reelL)):'')+(b.avL?wkv('Encore à faire',hm(b.avL.dur)+'<small>'+fmtD(b.avL.date)+'</small>'):'')
+      +(b.rpe!=null?wkv('Effort moyen en endurance',String(Math.round(b.rpe*10)/10).replace('.',',')+' / 10'):'')
     +'<div class="lbl"><span>Ce qui change</span></div><div class="x">'+PHASES[b.nx.k].t+'</div>'
     +'<div class="x" style="margin-top:6px">Sortie longue : '+(b.lMax?(b.lMin===b.lMax?hm(b.lMax):'de '+hm(b.lMin)+' à '+hm(b.lMax)):'—')
       +(b.qual.length?' · qualité : '+esc(b.qual.join(', ').toLowerCase()):'')+(b.chocs?' · '+b.chocs+' week-end'+(b.chocs>1?'s':'')+' de choc':'')+'.</div>'
@@ -3823,7 +3829,7 @@ function vGate(){
     +authFormHTML('Un compte garde ton plan et tes séances en sécurité, et te permet de les retrouver sur un autre téléphone. Ton prénom personnalise l\'app.')
     +syncLineHTML()+versionLineHTML()+'</div></main>';
 }
-const APP_VERSION='v97';   /* généré depuis sw.js par tools/build.py */
+const APP_VERSION='v98';   /* généré depuis sw.js par tools/build.py */
 function versionLineHTML(){return '<div class="mini" id="ver" style="margin-top:12px;text-align:center;opacity:.7">Ascend '+APP_VERSION+' · moteur de plan v2</div>';}
 /* compare la page chargée au cache du service worker : signale un déploiement pas encore actif */
 function checkVersion(){if(!('caches' in window))return;caches.keys().then(ks=>{const c=ks.filter(k=>/^ascend-v\d+$/.test(k)).map(k=>+k.slice(8)).sort((a,b)=>b-a)[0],el=document.getElementById('ver');
@@ -4153,7 +4159,7 @@ const app=window.app={
     $('#sheet').innerHTML='<div class="sheet" onclick="if(event.target===this)app.closeBilan()"><div class="in"><div class="pad">'
     +'<div class="bk">'+(n>0?'Dans '+n+' jour'+(n>1?'s':''):'Cette semaine')+'</div><h2 style="margin:4px 0 8px">'+PHASES[b.nx.k].l+' commence le lundi '+fd(b.nx.from)+'</h2>'
     +'<div class="ptx" style="padding:0">'+PHASES[b.nx.k].t+(b.lMax?' Ta sortie longue '+(b.lMin===b.lMax?'sera de '+hm(b.lMax):'passera de '+hm(b.lMin)+' à '+hm(b.lMax))+' sur la phase.':'')+'</div>'
-    +'<div class="bsub">Ta phase '+PHASES[b.cur.k].l+'</div><div class="row" style="gap:8px">'+tile(b.prevues?b.faites+' / '+b.prevues:'–','sorties faites')+tile(b.reelL?hm(b.reelL):'–',b.prevL?'sortie longue, sur '+hm(b.prevL):'sortie longue')+'</div>'
+    +'<div class="bsub">Ta phase '+PHASES[b.cur.k].l+'</div><div class="row" style="gap:8px;align-items:stretch">'+tile(b.long.n?b.long.f+' / '+b.long.n:'–','sorties longues')+tile(b.ef.n?b.ef.f+' / '+b.ef.n:'–','endurances')+tile(b.reelL?hm(b.reelL):'–','la plus longue')+'</div>'
     +(b.reco.length?'<div class="pbox" style="margin-top:12px"><b>Ma recommandation</b><ul style="margin:6px 0 0 18px;padding:0">'+b.reco.map(r=>'<li>'+r+'</li>').join('')+'</ul></div>':'')
     +'<div class="bsub">Tes jours pour '+PHASES[b.nx.k].l+'</div>'+dRows(orgOf(P,b.nx.k).d,M.strength)
     +'<div class="row" style="gap:10px;margin-top:16px"><button class="btn" style="flex:1" onclick="app.closeBilan();app.editOrg(\''+b.nx.k+'\')">Modifier</button><button class="btn dark" style="flex:1" onclick="app.ackPhase(\''+b.nx.k+'\');app.closeBilan()">Garder ces jours</button></div>'

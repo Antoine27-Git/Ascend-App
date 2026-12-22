@@ -31,6 +31,7 @@ identifiant, jamais réattribué.
 | D-118 | Accueil réordonné, carte « Ma montre » par sortie | en vigueur (v91) |
 | D-119 à D-123 | Sport de la montre et alertes, nutrition par produits, semaine sans course, validation | en vigueur (v92 à v96) |
 | D-124 | Analyse par IA : désaccord visible, une seule révision, nutrition | en vigueur (v97) ; fonction `analyze-session` à recoller par Antoine |
+| D-125 | Bilan de phase : semaines sans course comptées | en vigueur (v98) |
 
 Les numéros provisoires des rapports d'audit (`docs/audit/`, 11/11/2026 : « D-97 à D-121 », « H-59 à H-66 ») ne correspondent pas aux décisions de ce registre : seul ce fichier fait foi.
 
@@ -3915,3 +3916,12 @@ l'analyse » repartait de zéro, sans la première analyse. Maquettes et 5 point
 5. **Modèle** : Sonnet 5.6 par défaut (Opus 5.6 possible par `profile.iaModele`) ; les modèles 5.5 restent acceptés.
 **Limite.** La fonction est testée avec un faux service : le respect de la consigne par le modèle se vérifie sur de vraies séances.
 **Tests.** `tests/t_analyse_fn.js`, `tests/t_bilan.js`, `tests/ui/test_v97.py`.
+
+### D-125 — Bilan de phase : les semaines sans course comptent (v98, 23/12/2026)
+Constat d'Antoine : « 5 sorties sur 6 prévues » en semaine 8 d'une phase de 8 semaines. **Cause** : le moteur classe une semaine sans
+aucune course en « arrêt » et n'y garde aucune séance (même origine que D-122) ; le bilan comptait les séances restantes du plan, donc
+les séances manquées de ces semaines disparaissaient du total. Second défaut : la plus longue sortie courue était comparée à la plus
+longue prévue de toute la phase, y compris celle qui restait à faire.
+**Correction** (affichage seulement, moteur et plan inchangés) : même compte que Suivi (`svWeeks`, `arretDus`) ; sorties longues et
+endurances séparées, « semaine X sur Y », « La plus longue » et « Encore à faire » sur deux lignes. Une séance du jour ou à
+venir n'est pas due. Même compte dans la fenêtre ouverte depuis Profil. **Tests.** `tests/ui/test_v98.py`.
