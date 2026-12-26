@@ -981,7 +981,7 @@ function bilanSeanceHTML(r){
   h+='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'
     +tile(fcS?'FC stabilisée':'FC moyenne',fcS||b.hrAvg||'–',(fcS||b.hrAvg)?'bpm':'',hb?'facile ≤ '+hb:'')
     +tile('Hors allure facile',b.zones?b.dessusBase+' %':'–','',b.zones?'du temps':'',b.zones&&b.dessusBase>40?'#854f0b':null)
-    +tile('Effort ressenti',b.rpe!=null?b.rpe:'–',b.rpe!=null?'/10':'',b.rpe==null?'':b.rpe<=3?'facile':b.rpe>=7?'dur':'modéré')
+    +tile('Effort ressenti',b.rpe!=null?b.rpe:'–',b.rpe!=null?'/10':'',b.rpe==null||!RPEL[b.rpe]?'':RPEL[b.rpe].toLowerCase())   /* D-126 : mêmes mots qu'à la saisie */
     +tile('Vitesse de montée',F&&F.vam?F.vam:'–',F&&F.vam?'m/h':'','sur les montées')+'</div>';
   if(F&&F.tranches&&F.tranches.length){const tr=F.tranches,ex=tr.slice().sort((x,y)=>x.allure-y.allure),cinq=tr.length>1&&tr[1].de-tr[0].de===5,mx=Math.max(1,...tr.map(y=>y.dp||0));
     const G='grid-template-columns:30px 50px 54px minmax(0,1fr) 30px';
@@ -1545,9 +1545,9 @@ function sessionSteps(ps){
   if(ps.type==='desc'){const reps=ps.reps||6,rest=Math.max(5,Math.round(d-15-reps*2.5));return {steps:[{n:'Endurance',min:15,lo:null,hi:null,int:2},{rep:reps,on:{n:'Descente',sec:30,int:5},off:{n:'Remontee',sec:120,int:1}},{n:'Endurance',min:rest,lo:null,hi:null,int:3}],
     notes:['Descente 8 à 12 %, relâché, foulée courte, sans freiner. Remontée en marche.','Courbatures attendues à J+2, c\'est le but. Talon surveillé 5 jours.']};}
   if(ps.type==='long'){const h=d/60,carbs=h>=1.5?60:40;return {steps:[{n:'Endurance',min:d,lo:null,hi:null,int:0}],   /* D-84 : un seul bloc, le départ tranquille fait l'échauffement */
-    notes:['Tu peux parler tout du long. Départ tranquille : les premières minutes servent d\'échauffement.','Montées raides marchées.',FC_NOTE,((typeof nutriFor==='function'&&nutriFor(ps))?null:h>=1?'Glucides '+carbs+' g/h, soit '+Math.round(carbs*h)+' g. Boisson 500 ml/h, soit '+Math.round(500*h)+' ml.':'Moins d\'une heure : eau seulement.'),'Joins la trace TCX à la séance réalisée : décorrélation et FC en descente.'].filter(Boolean)};}
+    notes:['Effort facile. Repère : dis une phrase entière à voix haute. Si tu dois la couper pour respirer, ralentis ou marche.','Départ tranquille : les premières minutes servent d\'échauffement.','Montées raides marchées.',FC_NOTE,((typeof nutriFor==='function'&&nutriFor(ps))?null:h>=1?'Glucides '+carbs+' g/h, soit '+Math.round(carbs*h)+' g. Boisson 500 ml/h, soit '+Math.round(500*h)+' ml.':'Moins d\'une heure : eau seulement.'),'Joins la trace TCX à la séance réalisée : décorrélation et FC en descente.'].filter(Boolean)};}
   return {steps:[{n:'Endurance',min:d,lo:null,hi:null,int:0}],   /* D-84 */
-    notes:['Effort facile : tu peux tenir une conversation. Si ça monte, marche. Départ tranquille : les premières minutes servent d\'échauffement.',FC_NOTE,(ps.dmax?'Terrain roulant, moins de '+ps.dmax+' m de D+ : c\'est un plafond, pas un objectif.':'')].filter(Boolean)};
+    notes:['Effort facile. Repère : dis une phrase entière à voix haute. Si tu dois la couper pour respirer, ralentis ou marche.','Départ tranquille : les premières minutes servent d\'échauffement.',FC_NOTE,(ps.dmax?'Terrain roulant, moins de '+ps.dmax+' m de D+ : c\'est un plafond, pas un objectif.':'')].filter(Boolean)};
 }
 function planStatus(ps){
   const today=todayISO(),r=realizedOf(ps);
@@ -1644,13 +1644,13 @@ function ajuste(m,r,saut,relache,execute){
     else if(manque)m.base=r;
     else{m.sdr+=relache?0:1;return;}
   }
-  const derive=r/m.base-1;
+  const derive=r-m.base;   /* D-126 : écart en points d'effort (0,12 = 1 point), le même quelle que soit la note habituelle ; avant : r/base-1 */
   if(relache){
     m.sdr=0;m.relDem=false;
     if(!manque){m.repos.push(r);
       let nb=med(m.ech.slice(0,4).sort((a,b)=>a-b).slice(1,3).concat(m.repos.slice(-6)));
-      if(m.baseInit==null)m.baseInit=m.base;nb=Math.min(nb,m.baseInit*1.05);m.base=nb;
-      if(m.alerte){const a=m.alerte;if(a.saut===0&&a.r/nb-1<=0.12){m.casse=a.niv;m.alerte=null;}}}
+      if(m.baseInit==null)m.baseInit=m.base;nb=Math.min(nb,m.baseInit+0.05);m.base=nb;
+      if(m.alerte){const a=m.alerte;if(a.saut===0&&a.r-nb<=0.12+1e-9){m.casse=a.niv;m.alerte=null;}}}
     return;
   }
   m.sdr+=1;
@@ -1745,10 +1745,10 @@ function qualite(kind,idx,slot){
       need:p[1]+20,notes:['Côte raide, sac lesté à '+p[0]+' % de ton poids. Ce sont les jambes qui limitent, pas le souffle.','Vide l\'eau du sac en haut pour épargner la descente. Sans relief : montées sur box lestées, même durée.']};}
   if(kind==='inter'){const p=pick(PROG.inter,idx),sec=p[1];const work=Math.round(p[0]*sec*2/60);
     return {title:'Intervalles en côte '+p[0]+' × '+(sec/60)+' min',steps:[E('Échauffement',15,{int:2}),{rep:p[0],on:{n:'Montée',sec,int:4},off:{n:'Descente tranquille',sec,int:1}}].concat(fin(work,15)),
-      need:work+25,notes:['Montée régulière, ressenti 9/10, même effort sur chaque fraction. Récupération en descendant tranquillement, jamais de fraction en descente.']};}
+      need:work+25,notes:['Montée régulière, ressenti 9/10, même effort sur chaque fraction. Récupération en descendant tranquillement, jamais de fraction en descente.','Repère : en fin de montée, tu ne peux dire qu\'un ou deux mots.']};}
   if(kind==='tempo'){const p=pick(PROG.tempo,idx);const work=p[0]*(p[1]+3);   /* le bloc répété compte aussi la récupération de la dernière fraction */
     return {title:'Tempo en montée '+p[0]+' × '+p[1]+' min',steps:[E('Échauffement',15,{int:2}),{rep:p[0],on:{n:'Tempo en montée',sec:p[1]*60,int:4},off:{n:'Récupération',sec:180,int:1}}].concat(fin(work,15)),
-      need:work+25,notes:['Effort soutenu mais contrôlé, ressenti 7 à 8/10, au seuil.']};}
+      need:work+25,notes:['Effort soutenu mais contrôlé, ressenti 7 à 8/10, au seuil.','Repère : tu peux dire une phrase courte, pas tenir une conversation. S\'il ne sort plus que quelques mots, ralentis.']};}
   if(kind==='spe'){const t=pick(PROG.spe,idx);
     return {title:'Montée spécifique '+t+' min',steps:[E('Échauffement',15,{int:2}),E('Montées à l\'effort de course',t,{int:3})].concat(fin(t,15)),
       need:t+20,notes:['Montées longues à l\'effort de ta course, courues ou marchées selon la pente. Travaille aussi la descente.']};}
@@ -3829,7 +3829,7 @@ function vGate(){
     +authFormHTML('Un compte garde ton plan et tes séances en sécurité, et te permet de les retrouver sur un autre téléphone. Ton prénom personnalise l\'app.')
     +syncLineHTML()+versionLineHTML()+'</div></main>';
 }
-const APP_VERSION='v98';   /* généré depuis sw.js par tools/build.py */
+const APP_VERSION='v99';   /* généré depuis sw.js par tools/build.py */
 function versionLineHTML(){return '<div class="mini" id="ver" style="margin-top:12px;text-align:center;opacity:.7">Ascend '+APP_VERSION+' · moteur de plan v2</div>';}
 /* compare la page chargée au cache du service worker : signale un déploiement pas encore actif */
 function checkVersion(){if(!('caches' in window))return;caches.keys().then(ks=>{const c=ks.filter(k=>/^ascend-v\d+$/.test(k)).map(k=>+k.slice(8)).sort((a,b)=>b-a)[0],el=document.getElementById('ver');

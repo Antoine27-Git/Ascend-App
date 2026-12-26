@@ -86,13 +86,13 @@ function ajuste(m,r,saut,relache,execute){
     else if(manque)m.base=r;
     else{m.sdr+=relache?0:1;return;}
   }
-  const derive=r/m.base-1;
+  const derive=r-m.base;   /* D-126 : écart en points d'effort (0,12 = 1 point), le même quelle que soit la note habituelle ; avant : r/base-1 */
   if(relache){
     m.sdr=0;m.relDem=false;
     if(!manque){m.repos.push(r);
       let nb=med(m.ech.slice(0,4).sort((a,b)=>a-b).slice(1,3).concat(m.repos.slice(-6)));
-      if(m.baseInit==null)m.baseInit=m.base;nb=Math.min(nb,m.baseInit*1.05);m.base=nb;
-      if(m.alerte){const a=m.alerte;if(a.saut===0&&a.r/nb-1<=0.12){m.casse=a.niv;m.alerte=null;}}}
+      if(m.baseInit==null)m.baseInit=m.base;nb=Math.min(nb,m.baseInit+0.05);m.base=nb;
+      if(m.alerte){const a=m.alerte;if(a.saut===0&&a.r-nb<=0.12+1e-9){m.casse=a.niv;m.alerte=null;}}}
     return;
   }
   m.sdr+=1;
@@ -187,10 +187,10 @@ function qualite(kind,idx,slot){
       need:p[1]+20,notes:['Côte raide, sac lesté à '+p[0]+' % de ton poids. Ce sont les jambes qui limitent, pas le souffle.','Vide l\'eau du sac en haut pour épargner la descente. Sans relief : montées sur box lestées, même durée.']};}
   if(kind==='inter'){const p=pick(PROG.inter,idx),sec=p[1];const work=Math.round(p[0]*sec*2/60);
     return {title:'Intervalles en côte '+p[0]+' × '+(sec/60)+' min',steps:[E('Échauffement',15,{int:2}),{rep:p[0],on:{n:'Montée',sec,int:4},off:{n:'Descente tranquille',sec,int:1}}].concat(fin(work,15)),
-      need:work+25,notes:['Montée régulière, ressenti 9/10, même effort sur chaque fraction. Récupération en descendant tranquillement, jamais de fraction en descente.']};}
+      need:work+25,notes:['Montée régulière, ressenti 9/10, même effort sur chaque fraction. Récupération en descendant tranquillement, jamais de fraction en descente.','Repère : en fin de montée, tu ne peux dire qu\'un ou deux mots.']};}
   if(kind==='tempo'){const p=pick(PROG.tempo,idx);const work=p[0]*(p[1]+3);   /* le bloc répété compte aussi la récupération de la dernière fraction */
     return {title:'Tempo en montée '+p[0]+' × '+p[1]+' min',steps:[E('Échauffement',15,{int:2}),{rep:p[0],on:{n:'Tempo en montée',sec:p[1]*60,int:4},off:{n:'Récupération',sec:180,int:1}}].concat(fin(work,15)),
-      need:work+25,notes:['Effort soutenu mais contrôlé, ressenti 7 à 8/10, au seuil.']};}
+      need:work+25,notes:['Effort soutenu mais contrôlé, ressenti 7 à 8/10, au seuil.','Repère : tu peux dire une phrase courte, pas tenir une conversation. S\'il ne sort plus que quelques mots, ralentis.']};}
   if(kind==='spe'){const t=pick(PROG.spe,idx);
     return {title:'Montée spécifique '+t+' min',steps:[E('Échauffement',15,{int:2}),E('Montées à l\'effort de course',t,{int:3})].concat(fin(t,15)),
       need:t+20,notes:['Montées longues à l\'effort de ta course, courues ou marchées selon la pente. Travaille aussi la descente.']};}

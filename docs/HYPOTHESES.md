@@ -221,7 +221,7 @@ inscrire dans SOURCES.md.
 | H-49 | Une séance manquée sans réponse est un empêchement, pas une fatigue | D-72 | moyenne | moyenne — une fatigue réelle se lit aussi dans le RPE des endurances, mais celui-ci peut rester muet (H-46) | 2 |
 
 **Réintégrées le 25/11/2026** depuis `MOTEUR-V0.md` (24/09/2026, document du Projet claude.ai) :
-- **H-38** — ressenti hebdomadaire = RPE moyen des endurances et sorties longues (endurances seules en règles v2) ; **1 point de RPE = dérive 0,12** ; alerte au-delà d'un point au-dessus de la référence, progression sous ~0,4 point. **Non simulé** : étalonnage à vérifier sur les premières semaines. Utilisée par le moteur (`RPE_K`).
+- **H-38** — ressenti hebdomadaire = RPE moyen des endurances et sorties longues (endurances seules en règles v2) ; **1 point de RPE = dérive 0,12** ; alerte au-delà d'un point au-dessus de la référence, progression sous ~0,4 point. **Non simulé** : étalonnage à vérifier sur les premières semaines. Utilisée par le moteur (`RPE_K`). Depuis D-126 (v99), l'écart se compte en points, pas en proportion de la référence : même tolérance quelle que soit la note habituelle.
 - **H-39** — durée de course estimée par km-effort et loi de Riegel (exposant 1,07) sur la course de référence déclarée. **Extrapolation.**
 H-40 : réécrite le 09/11/2026 (D-94).
 

@@ -32,6 +32,7 @@ identifiant, jamais réattribué.
 | D-119 à D-123 | Sport de la montre et alertes, nutrition par produits, semaine sans course, validation | en vigueur (v92 à v96) |
 | D-124 | Analyse par IA : désaccord visible, une seule révision, nutrition | en vigueur (v97) ; fonction `analyze-session` à recoller par Antoine |
 | D-125 | Bilan de phase : semaines sans course comptées | en vigueur (v98) |
+| D-126 | Signal de fatigue en points d'effort, repères de parole, mêmes mots d'effort | en vigueur (v99) |
 
 Les numéros provisoires des rapports d'audit (`docs/audit/`, 11/11/2026 : « D-97 à D-121 », « H-59 à H-66 ») ne correspondent pas aux décisions de ce registre : seul ce fichier fait foi.
 
@@ -3925,3 +3926,23 @@ longue prévue de toute la phase, y compris celle qui restait à faire.
 **Correction** (affichage seulement, moteur et plan inchangés) : même compte que Suivi (`svWeeks`, `arretDus`) ; sorties longues et
 endurances séparées, « semaine X sur Y », « La plus longue » et « Encore à faire » sur deux lignes. Une séance du jour ou à
 venir n'est pas due. Même compte dans la fenêtre ouverte depuis Profil. **Tests.** `tests/ui/test_v98.py`.
+
+### D-126 — Signal de fatigue en points d'effort ; repères de parole ; un seul vocabulaire (v99, 26/12/2026)
+Point de départ : comparaison avec les allures de Campus, demandée par Antoine. Validé par lui le 26/12.
+1. **Un point d'effort vaut un point, quelle que soit la note habituelle.** H-38 prévoit une alerte *au-delà d'un point* au-dessus de la
+   référence. **Cause du défaut** : `ajuste` comparait en proportion (`r/base-1`). Pour qui note 3 d'habitude, 1 point = 12 % : pas
+   d'alerte. Pour qui note 2, 1 point = 13,6 % : alerte, semaine allégée en plus, sortie longue ralentie. Passer de 2 à 3 est une
+   variation ordinaire de notation. **Correction** : écart simple (`r-base`), même seuil de 0,12 (1 point) ; même logique pour la levée de
+   l'alerte et la remontée de la référence en semaine allégée. Habitude à 3 : aucun changement. Habitude au-dessus de 3 : un peu plus
+   strict (à 5, l'alerte partait au-delà d'environ 1,2 point). Le seuil lui-même reste une **convention** (H-38).
+2. **Repères de parole dans la consigne** (complète D-54). Endurance et sortie longue : dire une phrase entière à voix haute, sans la
+   couper pour respirer. Tempo : une phrase courte. Intervalles de 2 à 4 min : un ou deux mots en fin de montée. **Étude** (revue, Bok et
+   coll. 2022, S-COU-012) : le test de la parole situe les deux seuils ventilatoires ; dispersion individuelle large, donc un repère, pas une
+   mesure. Correspondance phrase / mots par séance : **avis d'expert** (Campus). Pas de repère sur les sprints et côtes courtes : sous
+   1 à 2 min, la respiration n'a pas le temps de se stabiliser. Pas de repère non plus sur la montée spécifique, le rappel d'allure (effort de
+   course à définir, études d'abord) ni l'endurance musculaire (les jambes limitent).
+   Les repères sont dans la consigne, **pas sous la note** : la note porte sur toute la séance (D-85), durée comprise ; une sortie
+   longue courue facilement peut se noter 5.
+3. **Un seul vocabulaire d'effort** : la tuile du bilan reprend les mots de la saisie (`RPEL`). Avant, 5 se disait « dur » à la saisie et
+   « modéré » dans le bilan. Les seuils des constats (H-59) ne changent pas.
+**Tests.** `tests/t_react3.js` (notes habituelles de 1 à 5 : +1 point ne change rien, +2 points déclenchent), `tests/ui/test_v99.py`.
