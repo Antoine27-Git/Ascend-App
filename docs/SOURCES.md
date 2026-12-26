@@ -439,6 +439,10 @@ https://ncbi.nlm.nih.gov/pmc/articles/PMC3899665
 Foster C. et coll., travaux sur le test de la parole (talk test), synthétisés par l'ACE :
 https://www.acefitness.org/certifiednewsarticle/888/ace-sponsored-research-validating-the-talk-test-as-a-measure-of-exercise-intensity/
 
+Bok D., Rakovac M., Foster C. — revue critique des méthodes subjectives (test de la parole, Feeling Scale,
+RPE), *Sports Medicine*, 2022. DOI 10.1007/s40279-022-01690-3 (ajoutée le 26/12/2026, résumé lu) : le test de
+la parole et le RPE semblent valides pour situer les deux seuils ventilatoires.
+
 La fréquence respiratoire est un marqueur valide et reproductible du seuil, confirmé par
 plusieurs travaux indépendants. Le test de la parole fonctionne d'ailleurs par ce
 mécanisme : parler impose de ralentir la respiration, ce qui devient impossible au point
@@ -447,7 +451,7 @@ maximal.
 **Niveau : modéré.** Réserves : la fréquence respiratoire au seuil ne permet pas
 d'identifier l'intensité en compétition (elle y est plus élevée), et les limites d'accord
 individuelles du test de la parole sont larges — c'est un repère, pas une mesure.
-→ fonde le repère respiratoire optionnel de D-54 (SPEC.md)
+→ fonde le repère respiratoire optionnel de D-54 (SPEC.md) et les repères de parole de D-126
 
 ### S-COU-013 — Pratique d'entraînement des coureurs de fond de classe mondiale
 Haugen T., Sandbakk Ø., Seiler S., Tønnessen E. *The Training Characteristics of

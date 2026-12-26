@@ -897,7 +897,7 @@ function sentInfo(ps){const x=(S.profile.sent||{})[ps.id];return x?{x,stale:x.da
 let WS={};
 
 /* ---------- D-99 : bilan de séance (étage A calculé par le moteur, étage B rédigé par un LLM) ---------- */
-const IA_MODELE='claude-sonnet-5-5',IA_MAX_JOUR=20;
+const IA_MODELE='claude-sonnet-5-6',IA_MAX_JOUR=20;
 const INDIC={
   'zones':['Temps par zone de FC','Ta FC est rangée en zones (réglées dans intervals.icu). En endurance, l\'essentiel du temps devrait rester dans les deux premières : c\'est là que se construit le fond, sans fatigue inutile. Un temps élevé au-dessus signale un départ trop rapide, des côtes courues ou une fatigue. Une séance isolée ne suffit pas : regarde la tendance sur plusieurs semaines.'],
   'terrain':['Pente, allure équivalente plat et dérive',null,[
@@ -929,10 +929,39 @@ const FLUX_TRY={};
 function fluxAFaire(r){if(!r.ext||!/^icu:/.test(r.ext)||!isRun(r))return false;const z=ENGINE.zonesKarvonen(S.profile.fcMax,S.profile.fcRepos);
   if(!r.flux)return !r.fluxKO;return (r.flux.v||1)<3||!!(z&&(!r.flux.zones||r.flux.zones.bornes.join()!==z.join()));}
 const ICO={up:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--mut);flex:none;margin-right:-1px"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>',flat:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--mut);flex:none;margin-right:-1px"><path d="M5 12h14"/><path d="M15 16l4-4-4-4"/></svg>',down:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--mut);flex:none;margin-right:-1px"><path d="M3 7l6 6 4-4 8 8"/><path d="M21 10v7h-7"/></svg>',up2:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--mut);flex:none"><path d="M4 15l7-3 4 2 5-3"/><path d="M16 9l4 2-2 4"/></svg>',down2:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--mut);flex:none"><path d="M4 9l7 3 4-2 5 3"/><path d="M16 15l4-2-2-4"/></svg>'};
-function iaBlocs(ia){const P='font-size:14.5px;line-height:1.55;padding:10px 0',L='<div class="mini" style="font-size:12px;margin-bottom:3px">';
+/* D-124 : ce que l'assistant reçoit de la nutrition ; null si rien à dire (module éteint, moins d'1 h, nutrition non suivie ou non saisie) */
+const GIL={5:'aucune',4:'légère',3:'modérée',2:'gênante',1:'arrêt'};
+function nutriAnalyse(r){
+  if(!modOn('nutrition')||!isRun(r)||!r.dur||r.dur<60||r.nutri==='ns'||(r.carbs==null&&r.gi==null))return null;
+  const h=r.dur/60,L=prodsL(),lp=r.plannedId?findPlan(r.plannedId):null,nu=lp?nutriFor(lp):null,pris=L.filter(x=>(r.prises||{})[x.id]>0);
+  return {reel_gh:r.carbs!=null?Math.round(r.carbs/h):null,cible_gh:nu?nu.perH:Math.min(nutriTarget(r.date).t,r.dur<120?60:90),
+    produits:pris.map(x=>r.prises[x.id]+' × '+x.n),approx:pris.some(x=>x.moy),
+    boisson_mlh:r.fluids!=null?Math.round(r.fluids/h/10)*10:null,repere_mlh:S.profile.fluidTarget||500,
+    proteines_g:r.dur>=240?r.prot||0:null,gene_ventre:GIL[r.gi]||null,entrainement_ventre:nu?!!nu.ventre:r.type!=='long'&&r.type!=='race'&&ventreFenetre(r.date)};}
+/* D-124 : une analyse, une seule révision, puis c'est définitif. ia.v=2 : analyse au nouveau format ; ia.rev=1 : révision faite.
+   Une analyse d'avant la v97 (sans v) peut être refaite une fois, à neuf. */
+function iaEtat(r){const ia=r.ia;if(!ia||!(ia.interp||ia.conseil||ia.txt))return 'rien';if(!ia.v)return 'ancienne';return ia.rev?'finale':'premiere';}
+const iaPercChange=r=>!!(r.ia&&r.ia.v)&&(r.ia.perc||null)!==(perceptionOf(r)||null);   /* perception ajoutée ou modifiée depuis l'analyse */
+function iaBlocs(ia){const P='font-size:14.5px;line-height:1.55;padding:12px 0',L=t=>'<div class="mini" style="font-size:12px;margin-bottom:3px">'+t+'</div>',out=[];
   if(!ia.interp&&!ia.conseil)return '<div style="'+P+';white-space:pre-wrap">'+esc(ia.txt||'')+'</div>';
-  return (ia.interp?'<div style="'+P+'">'+L+'Ce que j\'en lis</div>'+esc(ia.interp)+'</div>':'')
-    +(ia.conseil?'<div style="'+P+(ia.interp?';border-top:1px solid var(--line,#e3e8e5)':'')+'">'+L+'Pour la prochaine</div>'+esc(ia.conseil)+'</div>':'');}
+  if(ia.rev&&(ia.avis||ia.pourquoi))out.push('<span style="display:inline-block;border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:700;'
+    +(ia.avis==='corrige'?'background:#e1f5ee;color:#085041">Analyse corrigée':ia.avis==='maintenu'?'background:#faeeda;color:#633806">Analyse maintenue':'background:#e1f5ee;color:#085041">Analyse revue')+'</span>'
+    +(ia.pourquoi?'<div style="margin-top:8px">'+esc(ia.pourquoi)+'</div>':''));
+  if(ia.ecart)out.push('<div style="font-weight:700;margin-bottom:8px">Ta perception et les données divergent</div>'+L('Ce que tu dis')+'<div style="margin-bottom:8px">'+esc(ia.ecart.toi)+'</div>'+L('Ce que disent les données')+esc(ia.ecart.donnees));
+  if(ia.interp)out.push(L('Ce que j\'en lis')+esc(ia.interp));
+  if(ia.conseil)out.push(L('Pour la prochaine')+esc(ia.conseil));
+  return out.map((x,i)=>'<div style="'+P+(i?';border-top:1px solid var(--line,#e3e8e5)':'')+'">'+x+'</div>').join('');}
+/* sous l'analyse : avis d'Antoine, puis la seule révision possible */
+function iaSuite(r){const ia=r.ia,et=iaEtat(r),occ=IA_BUSY===r.id,note=t=>'<div class="mini" style="margin-top:8px;text-align:center">'+t+'</div>',
+    err=IA_ERR[r.id]?'<div class="note" style="margin-top:8px">'+esc(IA_ERR[r.id])+'</div>':'';
+  if(et==='finale')return note('Analyse définitive : une seule révision par séance.');
+  if(et==='ancienne')return '<button class="btn full" style="margin-top:10px;background:transparent;color:var(--mut)" '+(occ?'disabled':'')+' onclick="app.analyser(\''+r.id+'\')">'+(occ?'Analyse en cours…':'Refaire l\'analyse')+'</button>'+err;
+  const non=ia.retour==='non',pc=iaPercChange(r);
+  return '<div class="mini" style="margin-top:10px">Cette analyse colle à ta séance ?</div><div class="row" style="gap:8px;margin-top:6px">'
+    +['oui','non'].map(v=>'<button class="btn s'+(ia.retour===v?' dark':'')+'" '+(occ?'disabled':'')+' onclick="app.iaRetour(\''+r.id+'\',\''+v+'\')">'+(v==='oui'?'Oui':'Pas vraiment')+'</button>').join('')+'</div>'
+    +(non?'<input id="iaRem" style="margin-top:8px" maxlength="500" placeholder="Qu\'est-ce qui ne colle pas ?" value="'+esc(ia.com||'')+'" onchange="app.iaCom(\''+r.id+'\',this.value)">':'')
+    +(non||pc?'<button class="btn full dark" style="margin-top:10px" '+(occ?'disabled':'')+' onclick="app.iaRevoir(\''+r.id+'\')">'+(occ?'Analyse en cours…':non?'Revoir avec ma remarque':'Revoir avec ma perception')+'</button>'
+      +note('Une seule révision par séance. L\'IA ne change d\'avis que si tu apportes une information nouvelle (montre mal serrée, arrêt, maladie…).'):'')+err;}
 function bilanSeanceHTML(r){
   if(fluxAFaire(r)){const k=r.id+':'+(S.profile.fcMax||'')+':'+(S.profile.fcRepos||'');if(!FLUX_TRY[k]){FLUX_TRY[k]=1;setTimeout(()=>app.fluxLire(r.id),0);}}
   const b=bilanOf(r);if(!b)return '';const ia=r.ia||{},F=b.flux,Fz=r.flux&&r.flux.zones;
@@ -952,7 +981,7 @@ function bilanSeanceHTML(r){
   h+='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'
     +tile(fcS?'FC stabilisée':'FC moyenne',fcS||b.hrAvg||'–',(fcS||b.hrAvg)?'bpm':'',hb?'facile ≤ '+hb:'')
     +tile('Hors allure facile',b.zones?b.dessusBase+' %':'–','',b.zones?'du temps':'',b.zones&&b.dessusBase>40?'#854f0b':null)
-    +tile('Effort ressenti',b.rpe!=null?b.rpe:'–',b.rpe!=null?'/10':'',b.rpe==null?'':b.rpe<=3?'facile':b.rpe>=7?'dur':'modéré')
+    +tile('Effort ressenti',b.rpe!=null?b.rpe:'–',b.rpe!=null?'/10':'',b.rpe==null||!RPEL[b.rpe]?'':RPEL[b.rpe].toLowerCase())   /* D-126 : mêmes mots qu'à la saisie */
     +tile('Vitesse de montée',F&&F.vam?F.vam:'–',F&&F.vam?'m/h':'','sur les montées')+'</div>';
   if(F&&F.tranches&&F.tranches.length){const tr=F.tranches,ex=tr.slice().sort((x,y)=>x.allure-y.allure),cinq=tr.length>1&&tr[1].de-tr[0].de===5,mx=Math.max(1,...tr.map(y=>y.dp||0));
     const G='grid-template-columns:30px 50px 54px minmax(0,1fr) 30px';
@@ -986,11 +1015,7 @@ function bilanSeanceHTML(r){
     +SEC('L\'analyse')
     +((ia.interp||ia.conseil||ia.txt)&&perceptionOf(r)?'<div style="'+BOX+';padding:12px 14px;margin-bottom:10px">'+percBloc(r)+'</div>':'')
     +((ia.interp||ia.conseil||ia.txt)?'<div style="'+BOX+';padding:4px 14px'+(IA_BUSY===r.id?';opacity:.45':'')+'">'+iaBlocs(ia)+'</div>'
-      +'<div class="mini" style="margin-top:10px">Cette analyse colle à ta séance ?</div><div class="row" style="gap:8px;margin-top:6px">'
-      +['oui','non'].map(v=>'<button class="btn s'+(ia.retour===v?' dark':'')+'" onclick="app.iaRetour(\''+r.id+'\',\''+v+'\')">'+(v==='oui'?'Oui':'Pas vraiment')+'</button>').join('')+'</div>'
-      +(ia.retour==='non'?'<input style="margin-top:8px" placeholder="Qu\'est-ce qui ne colle pas ?" value="'+esc(ia.com||'')+'" onchange="app.iaCom(\''+r.id+'\',this.value)">':'')
-      +'<button class="btn full" style="margin-top:10px;background:transparent;color:var(--mut)" '+(IA_BUSY===r.id?'disabled':'')+' onclick="app.analyser(\''+r.id+'\',true)">'+(IA_BUSY===r.id?'Analyse en cours…':'Refaire l\'analyse')+'</button>'
-      +(IA_ERR[r.id]?'<div class="note" style="margin-top:8px">'+esc(IA_ERR[r.id])+'</div>':'')
+      +iaSuite(r)
     :'<div style="'+BOX+';padding:12px 14px">'+percBloc(r)
       +'<button class="btn full dark" style="margin-top:12px" '+(IA_BUSY===r.id?'disabled':'')+' onclick="app.analyser(\''+r.id+'\')">'+(IA_BUSY===r.id?'Analyse en cours…':'Analyser la séance')+'</button><div class="mini" style="margin-top:8px;text-align:center">'+(perceptionOf(r)?'L\'IA confronte ta perception aux données.':'L\'IA analyse les données et ton effort ressenti.')+' Seulement si tu appuies.</div></div>'
       +(IA_ERR[r.id]?'<div class="note" style="margin-top:8px">'+esc(IA_ERR[r.id])+'</div>':''))
@@ -1520,9 +1545,9 @@ function sessionSteps(ps){
   if(ps.type==='desc'){const reps=ps.reps||6,rest=Math.max(5,Math.round(d-15-reps*2.5));return {steps:[{n:'Endurance',min:15,lo:null,hi:null,int:2},{rep:reps,on:{n:'Descente',sec:30,int:5},off:{n:'Remontee',sec:120,int:1}},{n:'Endurance',min:rest,lo:null,hi:null,int:3}],
     notes:['Descente 8 à 12 %, relâché, foulée courte, sans freiner. Remontée en marche.','Courbatures attendues à J+2, c\'est le but. Talon surveillé 5 jours.']};}
   if(ps.type==='long'){const h=d/60,carbs=h>=1.5?60:40;return {steps:[{n:'Endurance',min:d,lo:null,hi:null,int:0}],   /* D-84 : un seul bloc, le départ tranquille fait l'échauffement */
-    notes:['Tu peux parler tout du long. Départ tranquille : les premières minutes servent d\'échauffement.','Montées raides marchées.',FC_NOTE,((typeof nutriFor==='function'&&nutriFor(ps))?null:h>=1?'Glucides '+carbs+' g/h, soit '+Math.round(carbs*h)+' g. Boisson 500 ml/h, soit '+Math.round(500*h)+' ml.':'Moins d\'une heure : eau seulement.'),'Joins la trace TCX à la séance réalisée : décorrélation et FC en descente.'].filter(Boolean)};}
+    notes:['Effort facile. Repère : dis une phrase entière à voix haute. Si tu dois la couper pour respirer, ralentis ou marche.','Départ tranquille : les premières minutes servent d\'échauffement.','Montées raides marchées.',FC_NOTE,((typeof nutriFor==='function'&&nutriFor(ps))?null:h>=1?'Glucides '+carbs+' g/h, soit '+Math.round(carbs*h)+' g. Boisson 500 ml/h, soit '+Math.round(500*h)+' ml.':'Moins d\'une heure : eau seulement.'),'Joins la trace TCX à la séance réalisée : décorrélation et FC en descente.'].filter(Boolean)};}
   return {steps:[{n:'Endurance',min:d,lo:null,hi:null,int:0}],   /* D-84 */
-    notes:['Effort facile : tu peux tenir une conversation. Si ça monte, marche. Départ tranquille : les premières minutes servent d\'échauffement.',FC_NOTE,(ps.dmax?'Terrain roulant, moins de '+ps.dmax+' m de D+ : c\'est un plafond, pas un objectif.':'')].filter(Boolean)};
+    notes:['Effort facile. Repère : dis une phrase entière à voix haute. Si tu dois la couper pour respirer, ralentis ou marche.','Départ tranquille : les premières minutes servent d\'échauffement.',FC_NOTE,(ps.dmax?'Terrain roulant, moins de '+ps.dmax+' m de D+ : c\'est un plafond, pas un objectif.':'')].filter(Boolean)};
 }
 function planStatus(ps){
   const today=todayISO(),r=realizedOf(ps);
@@ -1619,13 +1644,13 @@ function ajuste(m,r,saut,relache,execute){
     else if(manque)m.base=r;
     else{m.sdr+=relache?0:1;return;}
   }
-  const derive=r/m.base-1;
+  const derive=r-m.base;   /* D-126 : écart en points d'effort (0,12 = 1 point), le même quelle que soit la note habituelle ; avant : r/base-1 */
   if(relache){
     m.sdr=0;m.relDem=false;
     if(!manque){m.repos.push(r);
       let nb=med(m.ech.slice(0,4).sort((a,b)=>a-b).slice(1,3).concat(m.repos.slice(-6)));
-      if(m.baseInit==null)m.baseInit=m.base;nb=Math.min(nb,m.baseInit*1.05);m.base=nb;
-      if(m.alerte){const a=m.alerte;if(a.saut===0&&a.r/nb-1<=0.12){m.casse=a.niv;m.alerte=null;}}}
+      if(m.baseInit==null)m.baseInit=m.base;nb=Math.min(nb,m.baseInit+0.05);m.base=nb;
+      if(m.alerte){const a=m.alerte;if(a.saut===0&&a.r-nb<=0.12+1e-9){m.casse=a.niv;m.alerte=null;}}}
     return;
   }
   m.sdr+=1;
@@ -1720,10 +1745,10 @@ function qualite(kind,idx,slot){
       need:p[1]+20,notes:['Côte raide, sac lesté à '+p[0]+' % de ton poids. Ce sont les jambes qui limitent, pas le souffle.','Vide l\'eau du sac en haut pour épargner la descente. Sans relief : montées sur box lestées, même durée.']};}
   if(kind==='inter'){const p=pick(PROG.inter,idx),sec=p[1];const work=Math.round(p[0]*sec*2/60);
     return {title:'Intervalles en côte '+p[0]+' × '+(sec/60)+' min',steps:[E('Échauffement',15,{int:2}),{rep:p[0],on:{n:'Montée',sec,int:4},off:{n:'Descente tranquille',sec,int:1}}].concat(fin(work,15)),
-      need:work+25,notes:['Montée régulière, ressenti 9/10, même effort sur chaque fraction. Récupération en descendant tranquillement, jamais de fraction en descente.']};}
+      need:work+25,notes:['Montée régulière, ressenti 9/10, même effort sur chaque fraction. Récupération en descendant tranquillement, jamais de fraction en descente.','Repère : en fin de montée, tu ne peux dire qu\'un ou deux mots.']};}
   if(kind==='tempo'){const p=pick(PROG.tempo,idx);const work=p[0]*(p[1]+3);   /* le bloc répété compte aussi la récupération de la dernière fraction */
     return {title:'Tempo en montée '+p[0]+' × '+p[1]+' min',steps:[E('Échauffement',15,{int:2}),{rep:p[0],on:{n:'Tempo en montée',sec:p[1]*60,int:4},off:{n:'Récupération',sec:180,int:1}}].concat(fin(work,15)),
-      need:work+25,notes:['Effort soutenu mais contrôlé, ressenti 7 à 8/10, au seuil.']};}
+      need:work+25,notes:['Effort soutenu mais contrôlé, ressenti 7 à 8/10, au seuil.','Repère : tu peux dire une phrase courte, pas tenir une conversation. S\'il ne sort plus que quelques mots, ralentis.']};}
   if(kind==='spe'){const t=pick(PROG.spe,idx);
     return {title:'Montée spécifique '+t+' min',steps:[E('Échauffement',15,{int:2}),E('Montées à l\'effort de course',t,{int:3})].concat(fin(t,15)),
       need:t+20,notes:['Montées longues à l\'effort de ta course, courues ou marchées selon la pente. Travaille aussi la descente.']};}
@@ -2197,9 +2222,11 @@ function bilan(inp,sid){
   const hm=x=>{x=Math.round(x);const h=Math.floor(x/60),mn=x%60;return h?(h+' h'+(mn?' '+String(mn).padStart(2,'0'):'')):mn+' min';};
   const pl=((avec.info||{}).plafonds||[]).find(x=>x.date===s.date&&x.dur===s.dur)||null,refN=pl?pl.ref:ref;   /* D-107 : saut retenu par le moteur */
   const nouv=!!pl||(isR(s)&&ref>0&&s.dur>ref*SEUIL+5);   /* durée nettement au-delà de la plus longue des 30 jours */
-  const SYM={'fc-haute':'▲','fc-basse':'▲','30j':'▲','depart':'▲','descente':'▲'},msgs=[],m=(code,txt,sym)=>msgs.push({code,txt,sym:sym||SYM[code]||'○'});
+  const SYM={'fc-haute':'▲','facile-haut':'▲','fc-basse':'▲','30j':'▲','depart':'▲','descente':'▲'},msgs=[],m=(code,txt,sym)=>msgs.push({code,txt,sym:sym||SYM[code]||'○'});
   if(zonesKO)m('zones-decalees','Les zones de FC de cette activité ne sont pas celles que tu as réglées (zone de base jusqu\'à '+zonesKO.act+' bpm au lieu de '+zonesKO.att+') : le temps par zone n\'est pas fiable pour cette séance.');
   if(dessus!=null&&s.rpe!=null&&s.rpe<=BILAN.rpeBas&&dessus>BILAN.haut)m('fc-haute','Ta FC a travaillé plus que ton ressenti : '+Math.round(dessus*100)+' % du temps au-dessus de ton allure facile.');
+  /* D-124 : sortie prévue facile courue trop haut, quel que soit l'effort noté (même seuil, convention H-59) ; un seul des deux messages */
+  else if(dessus!=null&&dessus>BILAN.haut&&['ef','long'].includes(prevu?prevu.type:s.type))m('facile-haut','Sortie prévue facile, mais '+Math.round(dessus*100)+' % du temps au-dessus de ton allure facile'+(hautBase!=null?' ('+hautBase+' bpm)':'')+'.');
   if(dessus!=null&&s.rpe!=null&&s.rpe>=BILAN.rpeHaut&&dessus<BILAN.bas&&s.type!=='qual')m('fc-basse','Ressenti dur mais FC basse : fatigue des jambes ou fatigue générale probable.');
   if(prevu&&prevu.dur&&s.dur){const e=s.dur/prevu.dur-1;if(e>BILAN.ecart)m('plus-long','Plus long que prévu (+'+Math.round(e*100)+' %).');else if(e<-BILAN.ecart)m('plus-court','Plus court que prévu ('+Math.round(e*100)+' %).');}
   if(F&&F.croisiere&&F.croisiere.fc&&hautBase!=null){const c=F.croisiere,ec=c.fc-hautBase;
@@ -2313,21 +2340,27 @@ function recoPhase(k){const P=S.profile,o=orgOf(P,k),d=o.d,run=(d.run||[]).slice
     if(specif&&n>=2)out.push('<b>1 renforcement lourd</b> suffit désormais à garder ta force : le jour libéré peut servir à courir.');}
   return out;}
 function bilanData(){const pc=phaseCourante();if(!pc||!pc.next)return null;const o=eng(),cur=pc.cur,nx=pc.next,t=todayISO();
-  const prev=o.sessions.filter(s=>s.date>=cur.from&&s.date<t&&isRun(s)),faites=prev.filter(s=>planStatus(s).k==='done').length;
+  /* D-125 : même compte que Suivi (svWeeks), semaines sans course comprises : le moteur n'y garde aucune séance, elles manquaient au total */
+  const start=o.info.start||S.profile.planStart||cur.from,de=start>cur.from?start:cur.from;
+  const dues=[].concat(...svWeeks({E:o,P:S.profile,t,start}).map(w=>w.items)).filter(x=>x.k!=='cf'&&x.s!=='v'&&x.date>=de&&x.date<=cur.to);
+  const compte=k=>{const a=dues.filter(x=>x.k===k);return {f:a.filter(x=>x.s==='f').length,n:a.length};};
+  const nSem=Math.round((parseISO(monday(cur.to))-parseISO(monday(de)))/6048e5)+1,semC=Math.round((parseISO(monday(t))-parseISO(monday(de)))/6048e5)+1;
   const reelL=Math.max(0,...S.sessions.filter(s=>s.type==='long'&&s.date>=cur.from&&s.date<=cur.to).map(s=>s.dur||0));
-  const prevL=Math.max(0,...o.sessions.filter(s=>s.type==='long'&&s.date>=cur.from&&s.date<=cur.to).map(s=>s.dur));
+  /* la sortie longue encore à faire est montrée à part : avant, elle était comparée à ce qui était déjà couru */
+  const avL=o.sessions.filter(s=>s.type==='long'&&s.date>=t&&s.date<=cur.to&&planStatus(s).k!=='done').sort(byDate)[0]||null;
   const rpe=S.sessions.filter(s=>s.type==='ef'&&s.rpe!=null&&s.date>=cur.from&&s.date<=cur.to).map(s=>+s.rpe);
   const nS=o.sessions.filter(s=>s.date>=nx.from&&s.date<=nx.to),nL=nS.filter(s=>s.type==='long').map(s=>s.dur);
   const qual=[...new Set(nS.filter(s=>s.type==='qual').map(s=>(s.title||'').split(' ·')[0]))].filter(Boolean);
-  return {cur,nx,faites,prevues:prev.length,reelL,prevL,rpe:rpe.length?rpe.reduce((a,b)=>a+b,0)/rpe.length:null,lMin:nL.length?Math.min(...nL):0,lMax:nL.length?Math.max(...nL):0,
+  return {cur,nx,long:compte('long'),ef:compte('ef'),nSem,semC,reelL,avL,rpe:rpe.length?rpe.reduce((a,b)=>a+b,0)/rpe.length:null,lMin:nL.length?Math.min(...nL):0,lMax:nL.length?Math.max(...nL):0,
     chocs:nS.filter(s=>s.title==='Week-end choc').length,qual,reco:recoPhase(nx.k),
     fenetre:t>=addDays(cur.to,-13),vu:((S.profile.phaseAck||{})[nx.k]||null)};}
 function bilanCorps(b){const P=S.profile;
   return '<div class="x"><b>'+PHASES[b.cur.k].l+'</b> se termine le '+fd(b.cur.to)+'. <b>'+PHASES[b.nx.k].l+'</b> commence le lundi '+fd(b.nx.from)+'.</div>'
-    +'<div class="lbl"><span>Ce que tu as réalisé</span></div><div class="x">'
-      +(b.prevues?b.faites+' sortie'+(b.faites>1?'s':'')+' sur '+b.prevues+' prévues':'Pas encore de sortie prévue dans cette phase')
-      +(b.prevL?' · sortie longue : '+(b.reelL?hm(b.reelL):'aucune enregistrée')+' pour '+hm(b.prevL)+' prévue':'')
-      +(b.rpe!=null?' · ressenti moyen en endurance : '+b.rpe.toFixed(1)+'/10':'')+'</div>'
+    +'<div class="lbl"><span>Ce que tu as réalisé</span><small>'+(b.semC<=b.nSem?'semaine '+b.semC+' sur '+b.nSem:b.nSem+' semaines')+'</small></div>'
+      +(b.long.n?wkv('Sorties longues',b.long.f+' sur '+b.long.n):'')+(b.ef.n?wkv('Endurances',b.ef.f+' sur '+b.ef.n):'')
+      +(b.long.n+b.ef.n?'':'<div class="x">Pas encore de sortie prévue dans cette phase</div>')
+      +(b.reelL?wkv('La plus longue',hm(b.reelL)):'')+(b.avL?wkv('Encore à faire',hm(b.avL.dur)+'<small>'+fmtD(b.avL.date)+'</small>'):'')
+      +(b.rpe!=null?wkv('Effort moyen en endurance',String(Math.round(b.rpe*10)/10).replace('.',',')+' / 10'):'')
     +'<div class="lbl"><span>Ce qui change</span></div><div class="x">'+PHASES[b.nx.k].t+'</div>'
     +'<div class="x" style="margin-top:6px">Sortie longue : '+(b.lMax?(b.lMin===b.lMax?hm(b.lMax):'de '+hm(b.lMin)+' à '+hm(b.lMax)):'—')
       +(b.qual.length?' · qualité : '+esc(b.qual.join(', ').toLowerCase()):'')+(b.chocs?' · '+b.chocs+' week-end'+(b.chocs>1?'s':'')+' de choc':'')+'.</div>'
@@ -3796,7 +3829,7 @@ function vGate(){
     +authFormHTML('Un compte garde ton plan et tes séances en sécurité, et te permet de les retrouver sur un autre téléphone. Ton prénom personnalise l\'app.')
     +syncLineHTML()+versionLineHTML()+'</div></main>';
 }
-const APP_VERSION='v96';   /* généré depuis sw.js par tools/build.py */
+const APP_VERSION='v99';   /* généré depuis sw.js par tools/build.py */
 function versionLineHTML(){return '<div class="mini" id="ver" style="margin-top:12px;text-align:center;opacity:.7">Ascend '+APP_VERSION+' · moteur de plan v2</div>';}
 /* compare la page chargée au cache du service worker : signale un déploiement pas encore actif */
 function checkVersion(){if(!('caches' in window))return;caches.keys().then(ks=>{const c=ks.filter(k=>/^ascend-v\d+$/.test(k)).map(k=>+k.slice(8)).sort((a,b)=>b-a)[0],el=document.getElementById('ver');
@@ -4067,17 +4100,30 @@ const app=window.app={
       if(f){r.flux=f;delete r.fluxErr;delete r.fluxKO;}else{r.fluxKO=1;r.fluxErr='données trop courtes';}save();
     }catch(e){let m=e.message||'';try{m=JSON.parse(m).error||m;}catch(x){}r.fluxErr=e.status===404&&!/Activité/.test(m)?'fonction intervals-streams à déployer dans Supabase':m;if(e.status===422||/introuvable/.test(m))r.fluxKO=1;}
     FLUX_BUSY=null;rerenderBilan();},
-  async analyser(id,refaire){const r=S.sessions.find(x=>x.id===id);if(!r||IA_BUSY)return;
+  /* D-124 : la seule révision : l'assistant reçoit sa première analyse et la remarque (avant : ni l'une ni l'autre, il repartait de zéro) */
+  iaRevoir(id){const r=S.sessions.find(x=>x.id===id);if(!r||IA_BUSY||iaEtat(r)!=='premiere')return;
+    const c=$('#iaRem');if(c&&c.value!==(r.ia.com||''))app.iaCom(id,c.value);
+    if(r.ia.retour==='non'&&!String(r.ia.com||'').trim()&&!iaPercChange(r)){flash('Écris d\'abord ce qui ne colle pas');const t=$('#iaRem');if(t)t.focus();return;}
+    return app.analyser(id,true);},
+  async analyser(id,revoir){const r=S.sessions.find(x=>x.id===id);if(!r||IA_BUSY)return;
+    if(!(revoir?['premiere']:['rien','ancienne']).includes(iaEtat(r)))return;
     if(!(await authOK())){flash('Connecte-toi (Profil, en bas) pour analyser');return;}
     if(iaCompteJour()>=IA_MAX_JOUR){flash('Limite de '+IA_MAX_JOUR+' analyses par jour atteinte');return;}
     const b=bilanOf(r);if(!b){flash('Bilan indisponible');return;}
-    const P=S.profile,payload={bilan:Object.assign({},b,{perception:perceptionOf(r),lecture:perceptionOf(r)}),   /* v77 : « lecture » doublée tant que l'ancienne fonction n'est pas redéployée */
+    const P=S.profile,payload={bilan:Object.assign({},b,{perception:perceptionOf(r),lecture:perceptionOf(r),nutrition:nutriAnalyse(r)}),   /* v77 : « lecture » doublée tant que l'ancienne fonction n'est pas redéployée */
       profil:{objectif:{dist:P.goalDist,dplus:P.goalDplus,date:P.goalDate},phase:(eng().weeks.find(w=>w.mon<=b.date&&b.date<addDays(w.mon,7))||{}).phase||null},
       model:P.iaModele||IA_MODELE};
+    const a0=r.ia,rem=revoir&&a0.retour==='non'?String(a0.com||'').trim()||null:null;
+    if(revoir)Object.assign(payload,{precedente:{interpretation:a0.interp||a0.txt,conseil:a0.conseil,ecart:a0.ecart||null,perception:a0.perc||null},remarque:rem});
     IA_BUSY=id;delete IA_ERR[id];rerenderBilan();
     try{const res=await sbFetch('/functions/v1/analyze-session',{method:'POST',body:JSON.stringify(payload)});
       if(!res||!(res.interpretation||res.conseil||res.texte))throw new Error('Réponse vide');
+      /* fonction Supabase pas encore recollée : elle ne connaît pas la révision ; on n'enregistre rien et la révision n'est pas consommée */
+      if(revoir&&!res.v)throw new Error('la fonction analyze-session est à recoller dans Supabase');
+      if(revoir&&!res.interpretation)throw new Error('réponse illisible, réessaie');
       r.ia={interp:res.interpretation||null,conseil:res.conseil||null,txt:res.texte||null,model:res.model||payload.model,at:new Date().toISOString(),retour:null,com:null};
+      if(res.v)Object.assign(r.ia,{v:res.v,ecart:res.ecart&&res.ecart.toi&&res.ecart.donnees?res.ecart:null,perc:payload.bilan.perception||null});
+      if(revoir)Object.assign(r.ia,{rev:1,avis:res.avis||null,pourquoi:res.pourquoi||null,retour:a0.retour||null,com:rem,avant:{interp:a0.interp||a0.txt,conseil:a0.conseil}});
       const t=todayISO(),c=P.iaCompte||{};P.iaCompte={date:t,n:(c.date===t?c.n:0)+1};save();
     }catch(e){let m=e.message||'';try{m=JSON.parse(m).error||m;}catch(x){}IA_ERR[id]='Analyse impossible : '+m;}
     IA_BUSY=null;rerenderBilan();},
@@ -4113,7 +4159,7 @@ const app=window.app={
     $('#sheet').innerHTML='<div class="sheet" onclick="if(event.target===this)app.closeBilan()"><div class="in"><div class="pad">'
     +'<div class="bk">'+(n>0?'Dans '+n+' jour'+(n>1?'s':''):'Cette semaine')+'</div><h2 style="margin:4px 0 8px">'+PHASES[b.nx.k].l+' commence le lundi '+fd(b.nx.from)+'</h2>'
     +'<div class="ptx" style="padding:0">'+PHASES[b.nx.k].t+(b.lMax?' Ta sortie longue '+(b.lMin===b.lMax?'sera de '+hm(b.lMax):'passera de '+hm(b.lMin)+' à '+hm(b.lMax))+' sur la phase.':'')+'</div>'
-    +'<div class="bsub">Ta phase '+PHASES[b.cur.k].l+'</div><div class="row" style="gap:8px">'+tile(b.prevues?b.faites+' / '+b.prevues:'–','sorties faites')+tile(b.reelL?hm(b.reelL):'–',b.prevL?'sortie longue, sur '+hm(b.prevL):'sortie longue')+'</div>'
+    +'<div class="bsub">Ta phase '+PHASES[b.cur.k].l+'</div><div class="row" style="gap:8px;align-items:stretch">'+tile(b.long.n?b.long.f+' / '+b.long.n:'–','sorties longues')+tile(b.ef.n?b.ef.f+' / '+b.ef.n:'–','endurances')+tile(b.reelL?hm(b.reelL):'–','la plus longue')+'</div>'
     +(b.reco.length?'<div class="pbox" style="margin-top:12px"><b>Ma recommandation</b><ul style="margin:6px 0 0 18px;padding:0">'+b.reco.map(r=>'<li>'+r+'</li>').join('')+'</ul></div>':'')
     +'<div class="bsub">Tes jours pour '+PHASES[b.nx.k].l+'</div>'+dRows(orgOf(P,b.nx.k).d,M.strength)
     +'<div class="row" style="gap:10px;margin-top:16px"><button class="btn" style="flex:1" onclick="app.closeBilan();app.editOrg(\''+b.nx.k+'\')">Modifier</button><button class="btn dark" style="flex:1" onclick="app.ackPhase(\''+b.nx.k+'\');app.closeBilan()">Garder ces jours</button></div>'

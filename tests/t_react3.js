@@ -18,6 +18,9 @@ console.log('S11 manq. fat.',fmt(R.manq));console.log('S11 manq. agd.',fmt(R.age
    alors que le plan stable continue de monter ; et une semaine à RPE 4 ne déclenche rien. */
 const ok=[['RPE 5',R.rpe5],['séances manquées',R.manq]].every(([n,r])=>[12,13,14].every(w=>r[w].long<=r[11].long+5))&&R.stable[15].long>R.rpe5[14].long&&!R.rpe4[11].sympt;
 console.log(ok?'gel de la sortie longue après fatigue : ✓':'gel de la sortie longue après fatigue : ✗');if(!ok)process.exitCode=1;
+/* D-126 : un point d'effort de plus ne déclenche rien, deux points déclenchent, quelle que soit la note habituelle */
+const ok3=[1,2,3,4,5].every(h=>{const s=x=>simulate(T,w=>w===11?x:h);return fmt(s(h+1))===fmt(s(h))&&s(h+2)[11].sympt;});
+console.log(ok3?'même tolérance quelle que soit la note habituelle : ✓':'même tolérance quelle que soit la note habituelle : ✗');if(!ok3)process.exitCode=1;
 /* D-72 : une séance manquée pour une autre raison (ou sans réponse) n'est pas un signal de fatigue */
 const ok2=[R.agenda,R.sansRep].every(r=>fmt(r)===fmt(R.stable));
 console.log(ok2?'séance manquée sans fatigue ignorée : ✓':'séance manquée sans fatigue ignorée : ✗');if(!ok2)process.exitCode=1;
