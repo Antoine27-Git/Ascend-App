@@ -52,7 +52,7 @@ La ligne « Ascend vNN » en bas de Profil sert à vérifier qu'un déploiement 
 - **Un saut n'est jamais récompensé (D-107, convention H-71)** : une séance réelle ne relève la référence des 30 jours que de +10 % au plus (`CONV.plafondSaut`) ; le bilan l'explique.
 - **L'app recommande, l'utilisateur décide.** Elle ne déplace jamais ses jours sans lui.
 - Le passé ne se réécrit pas (`orgHist`). Un jour ajouté démarre à son niveau, dans la règle des 30 jours.
-- Une alerte d'écart dit la vraie cause (point de départ et temps restant), pas un levier inutile.
+- L'alerte de retard sur la sortie longue (D-127) dit ce qui était visé, ce qui est désormais prévu et la prochaine séance à faire ; jamais le nombre de sorties qu'on pourrait encore manquer.
 - Textes affichés : français, courts, lisibles sur téléphone.
 
 ## Règles du plan : chercher avant de proposer (demandé par Antoine le 14/11/2026)

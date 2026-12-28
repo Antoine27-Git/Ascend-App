@@ -33,6 +33,7 @@ identifiant, jamais réattribué.
 | D-124 | Analyse par IA : désaccord visible, une seule révision, nutrition | en vigueur (v97) ; fonction `analyze-session` à recoller par Antoine |
 | D-125 | Bilan de phase : semaines sans course comptées | en vigueur (v98) |
 | D-126 | Signal de fatigue en points d'effort, repères de parole, mêmes mots d'effort | en vigueur (v99) |
+| D-127 | Retard sur la sortie longue : texte clair, acquittable (remplace le texte de D-69 a) | en vigueur (v100) |
 
 Les numéros provisoires des rapports d'audit (`docs/audit/`, 11/11/2026 : « D-97 à D-121 », « H-59 à H-66 ») ne correspondent pas aux décisions de ce registre : seul ce fichier fait foi.
 
@@ -3946,3 +3947,19 @@ Point de départ : comparaison avec les allures de Campus, demandée par Antoine
 3. **Un seul vocabulaire d'effort** : la tuile du bilan reprend les mots de la saisie (`RPEL`). Avant, 5 se disait « dur » à la saisie et
    « modéré » dans le bilan. Les seuils des constats (H-59) ne changent pas.
 **Tests.** `tests/t_react3.js` (notes habituelles de 1 à 5 : +1 point ne change rien, +2 points déclenchent), `tests/ui/test_v99.py`.
+
+### D-127 — Retard sur la sortie longue : un message clair, acquittable (v100, 28/12/2026)
+Constat d'Antoine : l'alerte d'écart (D-69 a) ne pouvait pas être masquée, et ses conseils (décaler, viser plus court) ne correspondaient pas à
+sa décision de garder son 50 km. Une alerte dont on ignore les conseils ne sert à rien. Texte choisi par lui le 28/12.
+1. **Texte** : « Tu as pris du retard pour ton 50 km » ; la sortie qui était visée ; la plus longue sortie désormais prévue ; le risque ; la date
+   de la prochaine sortie longue. **Pas de décompte** des sorties qu'on peut encore manquer : il laisserait croire qu'on y a droit.
+2. **Courses concernées** : objectif principal et objectifs secondaires (A/B), avec la distance de chaque course (son nom si la distance
+   manque). Une course-entraînement (C) ne déclenche rien. Plus d'alerte une fois la date limite passée.
+3. **« J'ai compris »** masque la carte (`profile.ecAck`, synchronisé). Elle revient si la plus longue sortie prévue baisse d'au moins 10 min :
+   « Ton retard augmente pour ton 50 km », de combien à combien, ne pas rattraper, faire la prochaine.
+4. **Pas de reproche injustifié** : « tu as manqué des séances » seulement à partir de 2 sorties longues manquées (même compte que Suivi) ;
+   sinon « Le temps est court pour ton 50 km ».
+5. **Décaler ou viser plus court** : conseillé seulement sous 75 % de la cible (3 h pour une cible de 4 h).
+Seuils (10 min, 2 sorties, 75 %) : **conventions** (H-74). Le déclenchement (sous 90 % de la cible, H-45), le moteur et le plan ne changent pas.
+**Observé en simulation** (profil proche du sien) : une sortie longue isolée manquée change peu la projection ; plusieurs semaines
+sans sortie longue font repartir la progression d'environ 1 h. **Tests.** `tests/ui/test_v100.py`.

@@ -2312,18 +2312,32 @@ function alertesInfoHTML(){if(!S.profile.onboarded||!S.profile.planStart)return 
 /* ---------- D-69 : alerte d'écart et bilan de phase ---------- */
 const fd=d=>fmtS(d).replace(/\.$/,'');
 const hm=m=>{m=Math.round(m||0);const h=Math.floor(m/60),r=m%60;return h?h+' h'+(r?' '+String(r).padStart(2,'0'):''):r+' min';};
-/* semaines de progression nécessaires pour passer de a à b à +10 % par sortie, avec allègements et alternance (≈ 1,5 semaine par palier) */
-const semainesPour=(a,b)=>a>=b?0:Math.ceil(Math.log(b/Math.max(a,30))/Math.log(1.1)*1.5);
-function ecartsHTML(){const o=eng();if(!o.ok||!(o.ecarts||[]).length||!S.profile.onboarded)return '';
-  const P=S.profile,St=P.start||{},sansHist=!(St.lastLong&&St.lastLong.dur)&&!S.sessions.some(s=>s.type==='long'),w0=(o.weeks.find(k=>k.niv)||{}).niv||30;
-  return o.ecarts.map(e=>{const manque=semainesPour(e.atteint,e.cible);
-    return '<div class="card" style="border-left:4px solid var(--sun)"><div class="t" style="font-weight:800">Écart : '+(e.obj==='principal'?'sortie clé':'sortie longue')+' avant '+esc(e.nom)+'</div>'
-      +'<div class="x" style="margin-top:6px">En projection, elle plafonne à <b>'+hm(e.atteint)+'</b> pour <b>'+hm(e.cible)+'</b> visées, à atteindre avant le '+fd(e.limite)+'.</div>'
-      +'<div class="x" style="margin-top:6px"><b>Pourquoi :</b> une sortie ne peut dépasser que de 10 % la plus longue des 30 derniers jours (seule règle de charge démontrée), et ta sortie longue part de '+hm(w0)+'. Changer tes jours n\'y change rien : c\'est une question de temps.</div>'
-      +'<div class="x" style="margin-top:6px"><b>Tes leviers :</b></div><ul class="x" style="margin:4px 0 0 18px;padding:0">'
-      +(sansHist?'<li>Si tu as couru plus long ces 2 derniers mois, renseigne-le (Profil › Point de départ) : le plan repartira de là.</li>':'')
-      +'<li>Enregistre tes vraies sorties : si elles vont plus loin que prévu, le plan suit.</li>'
-      +'<li>Il manque environ <b>'+manque+' semaine'+(manque>1?'s':'')+'</b> de progression : décaler la date, ou viser '+(e.obj==='principal'?'une distance plus courte':'une course intermédiaire plus courte')+'.</li></ul></div>';}).join('');}
+/* D-127 : retard sur la sortie longue. Une carte par course concernée : objectif principal et objectifs secondaires (A/B) ; le moteur ne
+   signale jamais une course-entraînement (C). « J'ai compris » la masque ; elle revient si la plus longue sortie prévue baisse d'au moins
+   10 min. Pas de décompte des sorties « permises » : il laisserait croire qu'on peut en manquer (Antoine, 28/12). */
+const EC={baisse:10,manq:2,bas:0.75};   /* conventions H-74 */
+const ecCle=e=>e.obj+':'+e.date;
+function ecNom(e){const P=S.profile,r=e.obj==='principal'?{dist:P.goalDist}:(P.races||[]).find(x=>x.date===e.date&&x.name===e.nom)||{};
+  return +r.dist>0?'ton '+Math.round(+r.dist)+'\u00a0km':'ta course « '+esc(e.nom)+' »';}
+/* sorties longues manquées depuis le début du plan, même compte que Suivi */
+function ecManquees(){const o=eng(),t=todayISO(),start=o.info.start||S.profile.planStart;if(!start)return 0;
+  return [].concat(...svWeeks({E:o,P:S.profile,t,start}).map(w=>w.items)).filter(x=>x.k==='long'&&x.s==='m').length;}
+function ecartsHTML(){const o=eng(),t=todayISO();if(!o.ok||!(o.ecarts||[]).length||!S.profile.onboarded)return '';
+  const P=S.profile,St=P.start||{},ack=P.ecAck||{},sansHist=!(St.lastLong&&St.lastLong.dur)&&!S.sessions.some(s=>s.type==='long'),mq=ecManquees();
+  const nx=allPlan().filter(p=>p.type==='long'&&p.date>=t&&!['done','off'].includes(planStatus(p).k)).sort(byDate)[0];
+  const le=nx?parseISO(nx.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}):'';
+  return o.ecarts.filter(e=>t<e.limite).map(e=>{const k=ecCle(e),A=ack[k],n=ecNom(e),x=u=>'<div class="x" style="margin-top:8px">'+u+'</div>';
+    if(A&&e.atteint>A.at-EC.baisse)return '';
+    const pire=e.atteint<EC.bas*e.cible?x('À ce niveau, pense à décaler ta course ou à en choisir une plus courte.'):'';
+    const corps=A
+      ?x((mq>A.mq?'Tu as encore manqué des sorties longues. Ta':'Ta')+' plus longue sortie avant '+n+' passe de '+hm(A.at)+' à <b>'+hm(e.atteint)+'</b>.')+x('N\'essaie pas de rattraper.'+(nx?' Fais simplement celle du <b>'+le+'</b>.':''))+pire
+      :x('Avant '+n+', '+(mq>=EC.manq?'tu devais':'il te faudrait')+' faire une sortie de <b>'+hm(e.cible)+'</b>.')
+        +x((mq>=EC.manq?'Comme tu as manqué des séances':'Vu le temps qu\'il reste')+', ta plus longue sortie sera de <b>'+hm(e.atteint)+'</b>.')
+        +x(mq>=EC.manq?'Si tu en manques d\'autres, elle sera encore plus courte, et ta course sera plus dure.':'Si tu manques des séances, elle sera encore plus courte, et ta course sera plus dure.')
+        +(sansHist?x('Si tu as couru plus long ces 2 derniers mois, renseigne-le (Profil › Point de départ).'):'')+pire
+        +(nx?x('<b>Prochaine sortie longue : '+le+'</b>'):'');
+    return '<div class="card" style="border-left:4px solid var(--sun)"><div class="t" style="font-weight:800">'+(A?'Ton retard augmente pour ':mq>=EC.manq?'Tu as pris du retard pour ':'Le temps est court pour ')+n+'</div>'+corps
+      +'<div class="row" style="gap:8px;margin-top:12px"><button class="btn p" style="flex:1;font-size:14.5px;padding:11px 4px;white-space:nowrap" onclick="app.ecOk(\''+k+'\')">J\'ai compris</button></div></div>';}).join('');}
 /* phase en cours, phase suivante, et fenêtre du bilan (2 dernières semaines de la phase) */
 function phaseCourante(){const ph=phasesPlan(),t=todayISO(),i=ph.findIndex(x=>x.from<=t&&t<=x.to);return i<0?null:{cur:ph[i],next:ph[i+1]||null};}
 /* recommandation calculée pour ce coureur, testée sur le moteur */
@@ -3829,7 +3843,7 @@ function vGate(){
     +authFormHTML('Un compte garde ton plan et tes séances en sécurité, et te permet de les retrouver sur un autre téléphone. Ton prénom personnalise l\'app.')
     +syncLineHTML()+versionLineHTML()+'</div></main>';
 }
-const APP_VERSION='v99';   /* généré depuis sw.js par tools/build.py */
+const APP_VERSION='v100';   /* généré depuis sw.js par tools/build.py */
 function versionLineHTML(){return '<div class="mini" id="ver" style="margin-top:12px;text-align:center;opacity:.7">Ascend '+APP_VERSION+' · moteur de plan v2</div>';}
 /* compare la page chargée au cache du service worker : signale un déploiement pas encore actif */
 function checkVersion(){if(!('caches' in window))return;caches.keys().then(ks=>{const c=ks.filter(k=>/^ascend-v\d+$/.test(k)).map(k=>+k.slice(8)).sort((a,b)=>b-a)[0],el=document.getElementById('ver');
@@ -3916,6 +3930,7 @@ addEventListener('popstate',e=>{
 const app=window.app={
   go(v){view=v;if(v==='profil'||v==='biblio'){PSUB=null;POPEN={};}render();window.scrollTo(0,0);},
   bibTheme(t){const c=$('.bchips'),x=c?c.scrollLeft:0;BIBT=t;render();const n=$('.bchips');if(n)n.scrollLeft=x;},   /* v87 : la rangée de thèmes garde sa position */
+  ecOk(k){const e=(eng().ecarts||[]).find(x=>ecCle(x)===k);if(!e)return;S.profile.ecAck=Object.assign({},S.profile.ecAck,{[k]:{at:e.atteint,mq:ecManquees()}});save();render();},
   alOk(k){S.profile.alAck=Object.assign({},S.profile.alAck,{[k]:1});save();render();},
   gardeOk(){const G=eng().garde;S.profile.gardeAck=gardeSig(G);save();render();},
   psub(k){PSUB=k;POPEN={};exportText=null;render();window.scrollTo(0,0);},
