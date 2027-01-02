@@ -17,6 +17,7 @@ ETAPES = [
     ("Repère de reprise sans effet de seuil (D-94)", ['node', 't_reprise.js'], T, None),
     ("Arrondi supérieur de la séance qui bute sur +10 % (D-96)", ['node', 't_arrondi.js'], T, None),
     ("Bilan de séance, étage A (D-99)", ['node', 't_bilan.js'], T, None),
+    ("Fonction analyze-session avec un faux service (D-124)", ["node", "t_analyse_fn.js"], T, None),
     ("D+ calé sur la course intermédiaire la plus proche (D-102)", ['node', 't_densite.js'], T, None),
     ("Fin de préparation : sorties clés, niveau tenu, affûtage (D-103)", ['node', 't_fin.js'], T, None),
     ("Week-end choc selon les avis d'experts (D-105)", ['node', 't_choc.js'], T, None),
